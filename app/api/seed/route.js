@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 // database connect karne wala helper
 import dbConnect from "@/lib/db";
-// hamara MenuItem model
+// hamara MenuItem model or database mein dish save krne ka structure. 
 import MenuItem from "@/models/MenuItem";
 
 // in dishes ko TheMealDB mein dhundhenge (naam browser mein check karke badal sakte ho)
@@ -17,6 +17,14 @@ const dishNames = [
   "Banana Pancakes",
   "Apple Frangipan Tart",
   "Beef and Mustard Pie",
+
+    // New items
+  "Butter Chicken",
+  "Chicken Biryani",
+  "Paneer Butter Masala",
+  "Chicken Tikka",
+  "Veg Fried Rice",
+  "Mango Lassi",
 ];
 
 // jab /api/seed khulega tab ye function chalega
@@ -69,5 +77,8 @@ export async function GET() {
   await MenuItem.insertMany(items);
 
   // kitne items bane, wo wapas bhejo
-  return NextResponse.json({ message: "Seeded", count: items.length });
+  return NextResponse.json({
+    message: "Seeded",
+    count: items.length 
+    });
 }
