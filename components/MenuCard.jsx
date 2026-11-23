@@ -1,13 +1,10 @@
-
 // Next.js ka Image component, photo ko optimize karke dikhata hai
 import Image from "next/image";
 
-// ek item prop leta hai, jo MenuWithFitler se aata hai
-export default function MenuCard({ item }) {
+// item, uski cart qty, aur add/remove functions MenuWithFilter se aate hain
+export default function MenuCard({ item, qty, onAdd, onRemove }) {
   return (
-    // card ka bahar wala dabba: white, gol corners, halka shadow
-    // flex flex-col se andar ki cheezein upar se neeche lagti hain
-    // h-full se card grid ki poori height leta hai
+    // card ka dabba: white, gol corners, shadow, andar ki cheezein upar se neeche
     <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow">
       {/* photo wala hissa, relative isliye ki rating aur dot isi ke upar tikenge */}
       <div className="relative">
@@ -21,7 +18,7 @@ export default function MenuCard({ item }) {
         />
 
         {/* rating box: photo ke upar-left kone mein */}
-        <div className="absolute left-2 top-2 rounded-lg text-black bg-white px-2 py-1 text-xs font-bold">
+        <div className="absolute left-2 top-2 rounded-lg bg-white px-2 py-1 text-xs font-bold text-black">
           ★ {item.rating}
         </div>
 
@@ -40,29 +37,48 @@ export default function MenuCard({ item }) {
         </div>
       </div>
 
-      {/* neeche wala hissa: flex-1 se bacha hua saara space le leta hai */}
+      {/* neeche wala hissa: bacha hua saara space leta hai */}
       <div className="flex flex-1 flex-col p-3">
-        {/* item ka naam, bold */}
+        {/* item ka naam */}
         <h3 className="font-bold text-black">{item.name}</h3>
 
-        {/* chhota description, sirf 2 line dikhti hain */}
+        {/* chhota description, sirf 2 line */}
         <p className="mt-1 line-clamp-2 text-xs text-gray-600">
           {item.description}
         </p>
 
-        {/* price aur time ki row, mb-3 se button se gap rehta hai */}
+        {/* price aur prep time ki row */}
         <div className="mb-3 mt-3 flex items-center justify-between text-sm">
-          {/* price, bold */}
           <span className="font-bold text-black">₹{item.price}</span>
-          {/* banne ka time, grey rang */}
           <span className="text-gray-500">{item.prepTime} min</span>
         </div>
 
-        {/* ORDER NOW button: mt-auto se sabse niche chala jata hai */}
-        <button className="mt-auto w-full rounded-lg bg-orange-600 py-3 font-bold text-white">
-          ORDER NOW
-        </button>
+        {/* qty 0 hai to ORDER NOW button, warna stepper */}
+        {qty === 0 ? (
+          // pehli baar add karne ka button
+          <button
+            onClick={onAdd}
+            className="mt-auto w-full rounded-lg bg-orange-600 py-3 font-bold text-white"
+          >
+            ORDER NOW
+          </button>
+        ) : (
+          // stepper: [-] qty [+]
+          <div className="mt-auto flex w-full items-center justify-between rounded-lg border-2 border-orange-600 text-orange-600">
+            {/* minus: qty 1 kam */}
+            <button onClick={onRemove} className="px-4 py-2 text-xl font-bold">
+              −
+            </button>
+            {/* abhi ki qty */}
+            <span className="font-bold">{qty}</span>
+            {/* plus: qty 1 zyada */}
+            <button onClick={onAdd} className="px-4 py-2 text-xl font-bold">
+              +
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 }
+
