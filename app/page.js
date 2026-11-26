@@ -1,6 +1,6 @@
 // hamare components
-import Header from "@/components/Header";
-import MenuWithFilter from "@/components/MenuWithFilter";
+import Header from "@/components/restaurant/RestaurantHeader";
+import MenuWithFilter from "@/components/menu/MenuWithFilter";
 
 // ye server component hai, isliye async ho sakta hai
 export default async function Home() {

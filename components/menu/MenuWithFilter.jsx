@@ -3,11 +3,11 @@
 // state banane ke liye
 import { useState } from "react";
 // har item ka card
-import MenuCard from "@/components/MenuCard";
+import MenuCard from "@/components/menu/MenuCard";
 // neeche chipki cart bar
-import CartBar from "@/components/CartBar";
+import CartBar from "@/components/cart/CartBar";
 // cart ka panel (bill ke saath)
-import CartSheet from "@/components/CartSheet";
+import CartSheet from "@/components/cart/CartSheet";
 
 // page.js se items ki list prop mein aati hai
 export default function MenuWithFilter({ items }) {

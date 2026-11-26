@@ -1,7 +1,7 @@
 // photo dikhane ke liye
 import Image from "next/image";
 // order hone ke baad ka screen
-import OrderSuccess from "@/components/OrderSuccess";
+import OrderSuccess from "@/components/order/OrderSuccess";
 
 // GST ka rate 5%, ek jagah rakha hai taaki baad mein badalna aasaan ho
 const GST_RATE = 0.05;
