@@ -1,4 +1,3 @@
-
 "use client";
 
 // state banane ke liye
@@ -14,73 +13,108 @@ import CartSheet from "@/components/CartSheet";
 export default function MenuWithFilter({ items }) {
   // kaun sa filter chuna hai: All, Veg ya Non-veg
   const [filter, setFilter] = useState("All");
-
   // cart ki list, shuruaat mein khali
   const [cart, setCart] = useState([]);
-
   // cart ka panel khula hai ya band, shuruaat mein band
   const [isCartOpen, setIsCartOpen] = useState(false);
 
+  // order bhejte waqt true, taaki button dobara na dab sake
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  // order fail ho to message yahan aayega
+  const [orderError, setOrderError] = useState("");
+  // order ho jaye to server ka order yahan aayega, abhi koi nahi
+  const [placedOrder, setPlacedOrder] = useState(null);
+
   // cart panel kholne wala function
   const openCart = () => setIsCartOpen(true);
-
   // cart panel band karne wala function
-  const closeCart = () => setIsCartOpen(false);
+  const closeCart = () => {
+    // panel band karo
+    setIsCartOpen(false);
+    // purana success screen bhi hata do, taaki agli baar cart normal khule
+    setPlacedOrder(null);
+  };
 
   // item ko cart mein jodne wala function
   // item ko cart mein jodne wala function
-const addToCart = (item) => {
-  // ye item cart mein pehle se hai ya nahi (_id se match)
-  const exist = cart.find((c) => c._id === item._id);
-
-  if (exist) {
-    // pehle se hai: match wale ki qty 1 badhao, baaki jaise hain waise
-    setCart(
-      cart.map((c) => (c._id === item._id ? { ...c, qty: c.qty + 1 } : c))
-    );
-  } else {
-    // nahi hai: naya item jodo, ab image aur isVeg bhi saath mein save hoga
-    setCart([
-      ...cart,
-      {
-        _id: item._id,
-        name: item.name,
-        price: item.price,
-        // cart panel ki photo ke liye (ye line pehle nahi thi)
-        image: item.image,
-        // cart panel ke veg/non-veg dot ke liye (ye bhi nahi thi)
-        isVeg: item.isVeg,
-        qty: 1,
-      },
-    ]);
-  }
-};
-  // const addToCart = (item) => {
-  //   // ye item cart mein pehle se hai ya nahi (_id se match)
-  //   const exist = cart.find((c) => c._id === item._id);
-
-  //   if (exist) {
-  //     // pehle se hai: nayi list banao, match wale ki qty 1 badhao, baaki jaise hain waise
-  //     setCart(
-  //       cart.map((c) => (c._id === item._id ? { ...c, qty: c.qty + 1 } : c))
-  //     );
-  //   } else {
-  //     // nahi hai: purani list ki copy lo aur naya item qty 1 ke saath jodo
-  //     setCart([
-  //       ...cart,
-  //       { _id: item._id, name: item.name, price: item.price, qty: 1 },
-  //     ]);
-  //   }
-  // };
+  const addToCart = (item) => {
+    // ye item cart mein pehle se hai ya nahi (_id se match)
+    const exist = cart.find((c) => c._id === item._id);
+    if (exist) {
+      // pehle se hai: match wale ki qty 1 badhao, baaki jaise hain waise
+      setCart(
+        cart.map((c) => (c._id === item._id ? { ...c, qty: c.qty + 1 } : c)),
+      );
+    } else {
+      // nahi hai: naya item jodo, ab image aur isVeg bhi saath mein save hoga
+      setCart([
+        ...cart,
+        {
+          _id: item._id,
+          name: item.name,
+          price: item.price,
+          // cart panel ki photo ke liye (ye line pehle nahi thi)
+          image: item.image,
+          // cart panel ke veg/non-veg dot ke liye (ye bhi nahi thi)
+          isVeg: item.isVeg,
+          qty: 1,
+        },
+      ]);
+    }
+  };
 
   // item ki qty 1 kam karne wala function
   const removeFromCart = (item) => {
     // match wale item ki qty 1 kam, baaki jaise hain waise
     const updated = cart.map((c) =>
-      c._id === item._id ? { ...c, qty: c.qty - 1 } : c
+      c._id === item._id ? { ...c, qty: c.qty - 1 } : c,
     );
     // jinki qty 0 ho gayi unhe list se hata do
     setCart(updated.filter((c) => c.qty > 0));
+  };
+
+  // cart ko server par bhejkar order banane wala function
+  const placeOrder = async () => {
+    // pehle se order ja raha hai to dobara mat bhejo
+    if (isPlacingOrder) return;
+
+    // loading shuru, purana error saaf
+    setIsPlacingOrder(true);
+    setOrderError("");
+
+    try {
+      // server ko POST bhejo, relative URL isliye ki client component hai
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        // batao ki body JSON hai
+        headers: { "Content-Type": "application/json" },
+        // body text mein badlo: sirf _id aur qty bhejo, price server khud nikaalega
+        body: JSON.stringify({
+          // abhi table fixed, baad mein QR URL se aayega
+          tableNumber: 5,
+          items: cart.map((c) => ({ _id: c._id, qty: c.qty })),
+        }),
+      });
+
+      // server ka jawab JSON mein badlo
+      const data = await res.json();
+
+      // fetch 400/500 par error nahi deta, isliye khud check karo
+      if (!res.ok) {
+        setOrderError(data.error || "Could not place order");
+        return;
+      }
+
+      // order ho gaya: server ka order yaad rakho aur cart khali karo
+      setPlacedOrder(data);
+      setCart([]);
+    } catch (error) {
+      // internet ya server band ho to yahan aayega
+      setOrderError("Network problem, please try again");
+    } finally {
+      // success ho ya error, loading band
+      setIsPlacingOrder(false);
+    }
   };
 
   // filter ke hisaab se items chhaanto
@@ -100,7 +134,7 @@ const addToCart = (item) => {
       <div className="flex gap-2 px-4 py-3">
         <button
           onClick={() => setFilter("All")}
-          className={`rounded-full px-4 py-2 text-sm font-semibold text-black shadow ${
+          className={`rounded-full px-4 py-2 cursor-pointer text-sm font-semibold text-black shadow ${
             filter === "All" ? "bg-gray-900 text-white" : "bg-white"
           }`}
         >
@@ -109,7 +143,7 @@ const addToCart = (item) => {
 
         <button
           onClick={() => setFilter("Veg")}
-          className={`rounded-full px-4 py-2 text-sm font-semibold text-black shadow ${
+          className={`rounded-full px-4 py-2 cursor-pointer text-sm font-semibold text-black shadow ${
             filter === "Veg" ? "bg-gray-900 text-white" : "bg-white"
           }`}
         >
@@ -118,7 +152,7 @@ const addToCart = (item) => {
 
         <button
           onClick={() => setFilter("Non-veg")}
-          className={`rounded-full px-4 py-2 text-sm font-semibold text-black shadow ${
+          className={`rounded-full px-4 py-2 cursor-pointer text-sm font-semibold text-black shadow ${
             filter === "Non-veg" ? "bg-gray-900 text-white" : "bg-white"
           }`}
         >
@@ -157,6 +191,11 @@ const addToCart = (item) => {
         onCloseCart={closeCart}
         onAddToCart={addToCart}
         onRemoveFromCart={removeFromCart}
+        onPlaceOrder={placeOrder}
+        isPlacingOrder={isPlacingOrder}
+        orderError={orderError}
+        // order ho gaya ho to success screen dikhane ke liye
+        placedOrder={placedOrder}
       />
     </>
   );

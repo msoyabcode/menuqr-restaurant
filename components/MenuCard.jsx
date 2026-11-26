@@ -81,4 +81,3 @@ export default function MenuCard({ item, qty, onAdd, onRemove }) {
     </div>
   );
 }
-

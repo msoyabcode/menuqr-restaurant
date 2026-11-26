@@ -1,5 +1,7 @@
 // photo dikhane ke liye
 import Image from "next/image";
+// order hone ke baad ka screen
+import OrderSuccess from "@/components/OrderSuccess";
 
 // GST ka rate 5%, ek jagah rakha hai taaki baad mein badalna aasaan ho
 const GST_RATE = 0.05;
@@ -11,9 +13,32 @@ export default function CartSheet({
   onCloseCart,
   onAddToCart,
   onRemoveFromCart,
+  onPlaceOrder,
+  isPlacingOrder,
+  orderError,
+  placedOrder,
 }) {
   // cart band hai to kuch mat dikhao
   if (!isCartOpen) return null;
+  // order ho gaya hai to cart nahi, sirf success screen dikhao
+if (placedOrder) {
+  return (
+    // wahi kaala parda
+    <div
+      onClick={onCloseCart}
+      className="fixed inset-0 z-50 flex items-end bg-black/60"
+    >
+      {/* white panel, click yahin ruk jaye */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="mx-auto w-full max-w-xl rounded-t-3xl bg-white"
+      >
+        {/* Back to menu dabne par cart band, aur placedOrder bhi saaf */}
+        <OrderSuccess order={placedOrder} onDone={onCloseCart} />
+      </div>
+    </div>
+  );
+}
 
   // subtotal: sab items ka price * qty ka jod, bina tax ke
   const subtotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
@@ -62,7 +87,9 @@ export default function CartSheet({
           {cart.length === 0 ? (
             <div className="py-12 text-center">
               {/* bada message */}
-              <p className="text-lg font-bold text-gray-800">Your cart is empty</p>
+              <p className="text-lg font-bold text-gray-800">
+                Your cart is empty
+              </p>
               {/* chhota hint */}
               <p className="mt-1 text-sm text-gray-500">
                 Add something tasty from the menu
@@ -102,7 +129,9 @@ export default function CartSheet({
                         </p>
                       </div>
                       {/* ek item ka price */}
-                      <p className="mt-0.5 text-xs text-gray-500">₹{c.price} each</p>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        ₹{c.price} each
+                      </p>
                     </div>
 
                     {/* right: stepper aur is item ka total, ek ke neeche ek */}
@@ -162,11 +191,26 @@ export default function CartSheet({
         </div>
 
         {/* neeche chipka hua button: cart khali na ho tabhi dikhao */}
+        {/* neeche chipka hua hissa: cart khali na ho tabhi dikhao */}
         {cart.length > 0 && (
           <div className="border-t border-gray-200 bg-white p-4">
-            {/* Place order button, total andar likha hai, click ka kaam Order feature mein */}
-            <button className="flex w-full items-center justify-between rounded-2xl bg-orange-600 px-5 py-4 font-bold text-white shadow-lg">
-              <span>Place order</span>
+            {/* order fail hua to laal message, warna kuch nahi */}
+            {orderError && (
+              <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+                {orderError}
+              </p>
+            )}
+
+            {/* Place order button: dabne par order server ko jaata hai */}
+            <button
+              onClick={onPlaceOrder}
+              // order jaate waqt button band, dobara nahi dab sakta
+              disabled={isPlacingOrder}
+              className="flex w-full items-center justify-between rounded-2xl bg-orange-600 px-5 py-4 font-bold text-white shadow-lg disabled:opacity-60"
+            >
+              {/* bhejte waqt text badal jata hai */}
+              <span>{isPlacingOrder ? "Placing order..." : "Place order"}</span>
+              {/* total price */}
               <span>₹{total}</span>
             </button>
           </div>
@@ -175,4 +219,3 @@ export default function CartSheet({
     </div>
   );
 }
-

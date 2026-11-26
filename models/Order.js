@@ -1,0 +1,45 @@
+// mongoose import karo, model banane ke liye
+import mongoose from "mongoose";
+
+// order ke andar ek item ka structure
+const orderItemSchema = new mongoose.Schema(
+  {
+    // kaun sa menu item tha (MenuItem ka _id)
+    menuItem: { type: mongoose.Schema.Types.ObjectId, ref: "MenuItem" },
+    // order ke waqt ka naam, menu badle to bhi purana order na badle
+    name: { type: String, required: true },
+    // order ke waqt ka price
+    price: { type: Number, required: true },
+    // kitne piece
+    qty: { type: Number, required: true },
+  },
+  // har item ki alag _id nahi chahiye
+  { _id: false }
+);
+
+// poore order ka structure
+const orderSchema = new mongoose.Schema(
+  {
+    // kis table ka order hai
+    tableNumber: { type: Number, required: true },
+    // order ke items ki list
+    items: [orderItemSchema],
+    // bina tax ka total
+    subtotal: { type: Number, required: true },
+    // GST ki amount
+    gst: { type: Number, required: true },
+    // customer jo dega
+    total: { type: Number, required: true },
+    // order ki halat: sirf ye 4 values allow hain
+    status: {
+      type: String,
+      enum: ["placed", "preparing", "ready", "served"],
+      default: "placed",
+    },
+  },
+  // createdAt aur updatedAt apne aap
+  { timestamps: true }
+);
+
+// model pehle se bana ho to wahi use karo, nahi to naya banao
+export default mongoose.models.Order || mongoose.model("Order", orderSchema);
