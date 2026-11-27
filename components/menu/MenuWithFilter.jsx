@@ -90,6 +90,8 @@ export default function MenuWithFilter({ items }) {
         headers: { "Content-Type": "application/json" },
         // body text mein badlo: sirf _id aur qty bhejo, price server khud nikaalega
         body: JSON.stringify({
+          // abhi fixed, step 6 mein URL se aayega
+          restaurantSlug: "spice-route",
           // abhi table fixed, baad mein QR URL se aayega
           tableNumber: 5,
           items: cart.map((c) => ({ _id: c._id, qty: c.qty })),

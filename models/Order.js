@@ -1,7 +1,7 @@
 // mongoose import karo, model banane ke liye
 import mongoose from "mongoose";
 
-// order ke andar ek item ka structure
+// order ke andar ek item ka structure (ek item ka)
 const orderItemSchema = new mongoose.Schema(
   {
     // kaun sa menu item tha (MenuItem ka _id)
@@ -17,9 +17,12 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// poore order ka structure
+// poore order ka structure (poore order ka)
 const orderSchema = new mongoose.Schema(
   {
+
+    // ye order kis restaurant ka hai (Restaurant ki _id), abhi required nahi
+    restaurant: { type: mongoose.Schema.Types.ObjectId, ref: "Restaurant", required: true },
     // kis table ka order hai
     tableNumber: { type: Number, required: true },
     // order ke items ki list

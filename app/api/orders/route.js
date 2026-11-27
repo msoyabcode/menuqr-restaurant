@@ -2,12 +2,10 @@
 import { NextResponse } from "next/server";
 // database connect karne wala helper
 import dbConnect from "@/lib/db";
-// menu items aur orders ke models
+// menu item, order aur restaurant ke models
 import MenuItem from "@/models/MenuItem";
 import Order from "@/models/Order";
-
-// GST ka rate 5% (abhi yahan aur CartSheet mein, baad mein ek jagah karenge)
-const GST_RATE = 0.05;
+import Restaurant from "@/models/Restaurant";
 
 // jab browser /api/orders par POST bhejega tab ye chalega
 export async function POST(request) {
@@ -16,7 +14,30 @@ export async function POST(request) {
     await dbConnect();
 
     // browser ne jo data bheja hai wo padho
-    const { tableNumber, items } = await request.json();
+    const { restaurantSlug, tableNumber, items } = await request.json();
+
+    // restaurant ka slug nahi aaya to error
+    if (!restaurantSlug) {
+      return NextResponse.json({ error: "Restaurant is required" }, { status: 400 });
+    }
+
+    // slug se restaurant dhundho
+    const restaurant = await Restaurant.findOne({
+      slug: String(restaurantSlug).toLowerCase(),
+    });
+
+    // restaurant nahi mila to 404
+    if (!restaurant) {
+      return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
+    }
+
+    // table number ko number mein badlo
+    const table = Number(tableNumber);
+
+    // table poora number ho aur 1 se tableCount ke beech ho
+    if (!Number.isInteger(table) || table < 1 || table > restaurant.tableCount) {
+      return NextResponse.json({ error: "Invalid table number" }, { status: 400 });
+    }
 
     // items khali ho ya list hi na ho to error
     if (!Array.isArray(items) || items.length === 0) {
@@ -29,12 +50,13 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
     }
 
-    // sirf _id ki list banao, database se in items ko ek saath maangne ke liye
+    // sirf _id ki list banao
     const ids = items.map((i) => i._id);
 
-    // database se asli items lo, jo abhi available hain
+    // database se asli items lo: isi restaurant ke aur available
     const menuItems = await MenuItem.find({
       _id: { $in: ids },
+      restaurant: restaurant._id,
       isAvailable: true,
     });
 
@@ -44,7 +66,7 @@ export async function POST(request) {
       // browser ke item ka asli menu item dhundho
       const found = menuItems.find((m) => String(m._id) === String(i._id));
 
-      // nahi mila (hata diya gaya ya available nahi) to error
+      // nahi mila (dusre restaurant ka ya hata diya gaya) to error
       if (!found) {
         return NextResponse.json(
           { error: "An item is no longer available" },
@@ -61,16 +83,17 @@ export async function POST(request) {
       });
     }
 
-    // subtotal: price * qty ka jod, server ke price se
+    // subtotal: price * qty ka jod
     const subtotal = orderItems.reduce((sum, o) => sum + o.price * o.qty, 0);
-    // GST: 5%, poora number
-    const gst = Math.round(subtotal * GST_RATE);
+    // GST: is restaurant ke rate se, poora number
+    const gst = Math.round(subtotal * restaurant.gstRate);
     // total: customer yahi dega
     const total = subtotal + gst;
 
-    // order database mein save karo, table nahi aaya to abhi 5 maan lo
+    // order save karo, ab restaurant aur table dono sahi jagah se
     const order = await Order.create({
-      tableNumber: tableNumber || 5,
+      restaurant: restaurant._id,
+      tableNumber: table,
       items: orderItems,
       subtotal,
       gst,
@@ -80,13 +103,11 @@ export async function POST(request) {
     // naya order wapas bhejo, 201 = nayi cheez ban gayi
     return NextResponse.json(order, { status: 201 });
   } catch (error) {
-    // koi bhi gadbad (galat _id wagairah) ho to server crash na kare
+    // koi bhi gadbad ho to server crash na kare
     console.error(error);
     return NextResponse.json({ error: "Could not place order" }, { status: 500 });
   }
 }
-
-
 
 
 // Poora code kya karta hai

@@ -4,6 +4,10 @@ import mongoose from "mongoose";
 // schema = ek menu item mein kaun se fields honge aur unka type kya hoga
 const menuItemSchema = new mongoose.Schema(
   {
+
+    // ye item kis restaurant ka hai (Restaurant ki _id), abhi required nahi
+    restaurant: { type: mongoose.Schema.Types.ObjectId, ref: "Restaurant", required: true },
+
     // item ka naam, zaroori hai
     name: { type: String, required: true },
 

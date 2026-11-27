@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 // hamara MenuItem model or database mein dish save krne ka structure. 
 import MenuItem from "@/models/MenuItem";
+// restaurant ka model
+import Restaurant from "@/models/Restaurant";
 
 // in dishes ko TheMealDB mein dhundhenge (naam browser mein check karke badal sakte ho)
 const dishNames = [
@@ -32,6 +34,22 @@ export async function GET() {
   // pehle database connect karo
   await dbConnect();
 
+  // restaurant banao, pehle se hai to wahi update karo (upsert), taaki duplicate na bane
+const restaurant = await Restaurant.findOneAndUpdate(
+  // is slug ka restaurant dhundho
+  { slug: "spice-route" },
+  // ye details rakho
+  {
+    name: "Spice Route Cafe",
+    slug: "spice-route",
+    currency: "₹",
+    gstRate: 0.05,
+    tableCount: 10,
+  },
+  // upsert: na mile to naya banao, new: update ke baad ka document wapas do
+  { upsert: true, new: true }
+);
+
   // yahan final items jama honge
   const items = [];
 
@@ -52,6 +70,8 @@ export async function GET() {
 
     // API ka data hamare MenuItem ke format mein badlo aur list mein daalo
     items.push({
+      // ye item is restaurant ka hai
+      restaurant: restaurant._id,
       // dish ka naam
       name: meal.strMeal,
       // chhota description: desh + category se banaya
@@ -76,9 +96,10 @@ export async function GET() {
   // saare naye items ek saath save karo
   await MenuItem.insertMany(items);
 
-  // kitne items bane, wo wapas bhejo
+  // kitne items bane, aur kis restaurant ke, wo wapas bhejo
   return NextResponse.json({
     message: "Seeded",
+    restaurant: restaurant.slug,
     count: items.length 
     });
 }
