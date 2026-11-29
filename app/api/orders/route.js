@@ -1,3 +1,15 @@
+
+// Poora code kya karta hai
+
+// Customer "Place order" dabata hai to browser server ko cart bhejta hai. Server browser par bharosa nahi karta, isliye 4 kaam karta hai:
+
+// Check karta hai ki data sahi shape mein aaya hai ya nahi
+// Database se asli items aur unke asli price nikaalta hai
+// Order ke items banata hai (naam aur price database ka, sirf qty browser ki)
+// Total nikaalke order save karta hai
+
+
+
 // JSON response bhejne ke liye
 import { NextResponse } from "next/server";
 // database connect karne wala helper
@@ -110,11 +122,45 @@ export async function POST(request) {
 }
 
 
-// Poora code kya karta hai
 
-// Customer "Place order" dabata hai to browser server ko cart bhejta hai. Server browser par bharosa nahi karta, isliye 4 kaam karta hai:
 
-// Check karta hai ki data sahi shape mein aaya hai ya nahi
-// Database se asli items aur unke asli price nikaalta hai
-// Order ke items banata hai (naam aur price database ka, sirf qty browser ki)
-// Total nikaalke order save karta hai
+
+// jab koi /api/orders par GET bhejega (kitchen page orders maangega) tab ye chalega
+export async function GET(request) {
+  try {
+    // pehle database se connect karo
+    await dbConnect();
+
+    // URL se ?restaurant=... wali value nikaalo
+    const { searchParams } = new URL(request.url);
+    const slug = searchParams.get("restaurant");
+
+    // slug nahi diya to error, kyunki bina restaurant ke orders nahi de sakte
+    if (!slug) {
+      return NextResponse.json({ error: "Restaurant is required" }, { status: 400 });
+    }
+
+    // slug se restaurant dhundho
+    const restaurant = await Restaurant.findOne({ slug: slug.toLowerCase() });
+
+    // restaurant nahi mila to 404
+    if (!restaurant) {
+      return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
+    }
+
+    // is restaurant ke wo orders lo jo abhi serve nahi hue
+    const orders = await Order.find({
+      restaurant: restaurant._id,
+      status: { $in: ["placed", "preparing", "ready"] },
+    })
+      // purana order pehle, taaki sabse zyada der se ruka order upar dikhe
+      .sort({ createdAt: 1 });
+
+    // orders ki list JSON mein wapas bhejo
+    return NextResponse.json(orders);
+  } catch (error) {
+    // koi bhi gadbad ho to server crash na kare
+    console.error(error);
+    return NextResponse.json({ error: "Could not load orders" }, { status: 500 });
+  }
+}
