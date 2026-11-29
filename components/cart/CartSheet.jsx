@@ -3,9 +3,6 @@ import Image from "next/image";
 // order hone ke baad ka screen
 import OrderSuccess from "@/components/order/OrderSuccess";
 
-// GST ka rate 5%, ek jagah rakha hai taaki baad mein badalna aasaan ho
-const GST_RATE = 0.05;
-
 // cart, khula/band, aur functions MenuWithFilter se aate hain
 export default function CartSheet({
   cart,
@@ -17,6 +14,9 @@ export default function CartSheet({
   isPlacingOrder,
   orderError,
   placedOrder,
+  restaurantName,
+  tableNo,
+  gstRate
 }) {
   // cart band hai to kuch mat dikhao
   if (!isCartOpen) return null;
@@ -43,8 +43,8 @@ if (placedOrder) {
   // subtotal: sab items ka price * qty ka jod, bina tax ke
   const subtotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
 
-  // GST: subtotal ka 5%, Math.round se poora number
-  const gst = Math.round(subtotal * GST_RATE);
+  // GST: restaurant ke rate se, Math.round se poora number
+const gst = Math.round(subtotal * gstRate);
 
   // total: customer yahi dega
   const total = subtotal + gst;
@@ -70,7 +70,7 @@ if (placedOrder) {
             {/* panel ka title */}
             <h2 className="text-xl font-extrabold text-gray-900">Your order</h2>
             {/* table number, abhi fixed, baad mein URL se aayega */}
-            <p className="text-xs text-gray-500">Table 5 · Spice Route Cafe</p>
+            <p className="text-xs text-gray-500">Table {tableNo} · {restaurantName}</p>
           </div>
           {/* gol grey close button */}
           <button
@@ -177,7 +177,7 @@ if (placedOrder) {
                 </div>
                 {/* GST ki row */}
                 <div className="mt-2 flex justify-between text-gray-600">
-                  <span>GST (5%)</span>
+                  <span>GST ({Math.round(gstRate * 100)}%)</span>
                   <span>₹{gst}</span>
                 </div>
                 {/* total ki row, upar patli line, bold aur bada */}

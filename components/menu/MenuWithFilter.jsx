@@ -10,7 +10,13 @@ import CartBar from "@/components/cart/CartBar";
 import CartSheet from "@/components/cart/CartSheet";
 
 // page.js se items ki list prop mein aati hai
-export default function MenuWithFilter({ items }) {
+export default function MenuWithFilter({
+  items,
+  restaurantSlug,
+  restaurantName,
+  tableNo,
+  gstRate,
+}) {
   // kaun sa filter chuna hai: All, Veg ya Non-veg
   const [filter, setFilter] = useState("All");
   // cart ki list, shuruaat mein khali
@@ -90,10 +96,10 @@ export default function MenuWithFilter({ items }) {
         headers: { "Content-Type": "application/json" },
         // body text mein badlo: sirf _id aur qty bhejo, price server khud nikaalega
         body: JSON.stringify({
-          // abhi fixed, step 6 mein URL se aayega
-          restaurantSlug: "spice-route",
-          // abhi table fixed, baad mein QR URL se aayega
-          tableNumber: 5,
+          // kis restaurant ka order hai, URL se aaya hua slug
+          restaurantSlug,
+          // kis table ka order hai, URL se aaya hua number
+          tableNumber: tableNo,
           items: cart.map((c) => ({ _id: c._id, qty: c.qty })),
         }),
       });
@@ -196,8 +202,10 @@ export default function MenuWithFilter({ items }) {
         onPlaceOrder={placeOrder}
         isPlacingOrder={isPlacingOrder}
         orderError={orderError}
-        // order ho gaya ho to success screen dikhane ke liye
         placedOrder={placedOrder}
+        restaurantName={restaurantName}
+        tableNo={tableNo}
+        gstRate={gstRate}
       />
     </>
   );
