@@ -1,0 +1,69 @@
+// JSON response bhejne ke liye
+import { NextResponse } from "next/server";
+// galat _id pehchanne ke liye
+import mongoose from "mongoose";
+// database connect karne wala helper
+import dbConnect from "@/lib/db";
+// order ka model
+import Order from "@/models/Order";
+
+// har status ke baad sirf ye status aa sakta hai (served ke baad kuch nahi)
+const NEXT_STATUS = {
+  placed: "preparing",
+  preparing: "ready",
+  ready: "served",
+};
+
+// jab staff status badlega tab ye chalega, id URL se aati hai
+export async function PATCH(request, { params }) {
+  try {
+    // pehle database se connect karo
+    await dbConnect();
+
+    // naye Next.js mein params ek Promise hai, isliye await
+    const { id } = await params;
+
+    // galat _id ho to turant error
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid order id" }, { status: 400 });
+    }
+
+    // browser ne jo naya status bheja hai wo padho
+    const { status } = await request.json();
+
+    // status nahi bheja to error
+    if (!status) {
+      return NextResponse.json({ error: "Status is required" }, { status: 400 });
+    }
+
+    // order database se dhundho
+    const order = await Order.findById(id);
+
+    // order nahi mila to 404
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // is order ke liye agla valid status kaun sa hai
+    const allowed = NEXT_STATUS[order.status];
+
+    // agla status hai hi nahi (served ho chuka) ya bheja hua status alag hai, to error
+    if (!allowed || allowed !== status) {
+      return NextResponse.json(
+        { error: `Cannot move order from ${order.status} to ${status}` },
+        { status: 400 }
+      );
+    }
+
+    // sab theek hai, status badlo aur save karo
+    order.status = status;
+    await order.save();
+
+    // updated order wapas bhejo
+    return NextResponse.json(order);
+  } catch (error) {
+    // koi bhi gadbad ho to server crash na kare
+    console.error(error);
+    return NextResponse.json({ error: "Could not update order" }, { status: 500 });
+  }
+}
