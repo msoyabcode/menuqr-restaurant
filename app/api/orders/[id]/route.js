@@ -6,6 +6,9 @@ import mongoose from "mongoose";
 import dbConnect from "@/lib/db";
 // order ka model
 import Order from "@/models/Order";
+// order ke saath restaurant ka naam laane (populate) ke liye model registered hona chahiye
+import Restaurant from "@/models/Restaurant";
+
 
 // har status ke baad sirf ye status aa sakta hai (served ke baad kuch nahi)
 const NEXT_STATUS = {
@@ -13,6 +16,47 @@ const NEXT_STATUS = {
   preparing: "ready",
   ready: "served",
 };
+
+
+
+
+
+// jab tracking page ek order ki detail maangega tab ye chalega, id URL se aati hai
+export async function GET(request, { params }) {
+  try {
+    // pehle database se connect karo
+    await dbConnect();
+
+    // naye Next.js mein params ek Promise hai, isliye await
+    const { id } = await params;
+
+    // galat _id ho to turant error
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid order id" }, { status: 400 });
+    }
+
+    // order dhundho, aur restaurant ki sirf name aur slug saath laao
+    const order = await Order.findById(id).populate("restaurant", "name slug");
+
+    // order nahi mila to 404
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // order wapas bhejo
+    return NextResponse.json(order);
+  } catch (error) {
+    // koi bhi gadbad ho to server crash na kare
+    console.error(error);
+    return NextResponse.json({ error: "Could not load order" }, { status: 500 });
+  }
+}
+
+
+
+
+
+
 
 // jab staff status badlega tab ye chalega, id URL se aati hai
 export async function PATCH(request, { params }) {

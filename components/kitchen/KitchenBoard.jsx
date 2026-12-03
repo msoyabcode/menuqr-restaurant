@@ -1,3 +1,16 @@
+// KitchenBoard.jsx: kya hai aur kya role hai
+
+// What KitchenBoard is and the role it plays.
+
+// Ye kitchen page ka dimaag hai. Ye 4 kaam karta hai:
+
+// Server se active orders laata hai (har 5 second mein)
+// Orders ko teen columns mein baantta hai (New, Preparing, Ready)
+// Staff ke button dabane par order ka status badalta hai
+// Server band ho to Offline dikhata hai
+
+
+
 "use client";
 
 // state, timer aur function yaad rakhne ke liye
@@ -58,6 +71,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
   // status badalne mein error aaye to message
   const [actionError, setActionError] = useState("");
 
+
   // server se active orders maangne wala function
   const loadOrders = useCallback(async () => {
     try {
@@ -83,6 +97,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     }
   }, [restaurantSlug]);
 
+
   // page khulte hi orders lao, phir har 5 second mein dobara
   useEffect(() => {
     // pehli baar turant
@@ -92,6 +107,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     // page band ho to timer rok do, warna peeche chalta rahega
     return () => clearInterval(timerId);
   }, [loadOrders]);
+
 
   // order ko agle status par bhejne wala function
   const moveOrderToNextStatus = async (order, nextStatus) => {
@@ -128,6 +144,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
       setUpdatingOrderId(null);
     }
   };
+
 
   return (
     // poora page, light grey background
@@ -240,3 +257,4 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     </div>
   );
 }
+

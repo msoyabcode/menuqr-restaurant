@@ -73,3 +73,11 @@ export default function OrderTicket({ order, column, isUpdating, onMoveNext }) {
     </div>
   );
 }
+
+
+
+
+
+
+
+

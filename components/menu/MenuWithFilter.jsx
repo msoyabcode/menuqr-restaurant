@@ -1,13 +1,20 @@
 "use client";
 
 // state banane ke liye
-import { useState } from "react";
+import { useState, useEffect } from "react";
 // har item ka card
 import MenuCard from "@/components/menu/MenuCard";
 // neeche chipki cart bar
 import CartBar from "@/components/cart/CartBar";
 // cart ka panel (bill ke saath)
 import CartSheet from "@/components/cart/CartSheet";
+
+// order ki id browser mein save aur padhne ke helper
+import { saveTrackedOrder, getTrackedOrder } from "@/lib/trackedOrder";
+// upar wala "Track my order" banner
+import TrackOrderButton from "@/components/tracking/TrackOrderButton";
+
+
 
 // page.js se items ki list prop mein aati hai
 export default function MenuWithFilter({
@@ -30,6 +37,18 @@ export default function MenuWithFilter({
   const [orderError, setOrderError] = useState("");
   // order ho jaye to server ka order yahan aayega, abhi koi nahi
   const [placedOrder, setPlacedOrder] = useState(null);
+  // browser mein save ki hui order ki id, abhi koi nahi
+const [trackedOrderId, setTrackedOrderId] = useState(null);
+
+
+// menu khulte hi dekho ki is table ka koi order pehle se save hai ya nahi
+useEffect(() => {
+  // localStorage sirf browser mein hota hai, isliye useEffect ke andar
+  const saved = getTrackedOrder(restaurantSlug, tableNo);
+  // mila to uski id rakho, warna null
+  setTrackedOrderId(saved ? saved.id : null);
+}, [restaurantSlug, tableNo]);
+
 
   // cart panel kholne wala function
   const openCart = () => setIsCartOpen(true);
@@ -115,6 +134,9 @@ export default function MenuWithFilter({
 
       // order ho gaya: server ka order yaad rakho aur cart khali karo
       setPlacedOrder(data);
+      // order ki id browser mein bhi save karo, taaki menu par wapas aake bhi track kar sake
+saveTrackedOrder(restaurantSlug, tableNo, data._id);
+setTrackedOrderId(data._id);
       setCart([]);
     } catch (error) {
       // internet ya server band ho to yahan aayega
@@ -139,7 +161,7 @@ export default function MenuWithFilter({
     // kai cheezein return karni hain, isliye <> </> mein lapeta
     <>
       {/* All / Veg / Non-veg buttons */}
-      <div className="flex gap-2 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <button
           onClick={() => setFilter("All")}
           className={`rounded-full px-4 py-2 cursor-pointer text-sm font-semibold text-black shadow ${
@@ -166,6 +188,11 @@ export default function MenuWithFilter({
         >
           Non-veg
         </button>
+
+
+  {/* order place ho chuka ho to right mein chhota Track order button */}
+  <TrackOrderButton orderId={trackedOrderId} />
+
       </div>
 
       {/* cards ka grid, pb-28 se neeche cart bar ke liye jagah */}
@@ -207,6 +234,8 @@ export default function MenuWithFilter({
         tableNo={tableNo}
         gstRate={gstRate}
       />
+
+      
     </>
   );
 }

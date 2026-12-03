@@ -1,3 +1,10 @@
+
+// Ek line mein: ye kitchen ka darwaza hai.
+//  Ye check karta hai ki restaurant asli hai ya nahi,
+//  aur theek ho to KitchenBoard ko dikhata hai.
+
+
+
 // galat restaurant par 404 page dikhane ke liye
 import { notFound } from "next/navigation";
 // kitchen ka poora board (orders, tabs, columns)
@@ -9,7 +16,7 @@ export default async function KitchenPage({ params }) {
   const { slug } = await params;
 
   // app ka pehla hissa .env.local se, na mile to localhost
-  const baseUrl = process.env.APP_URL || "http://localhost:3000";
+  const baseUrl =  "http://localhost:3000";
 
   // restaurant ki details API se maango
   const res = await fetch(`${baseUrl}/api/restaurants/${slug}`, {
