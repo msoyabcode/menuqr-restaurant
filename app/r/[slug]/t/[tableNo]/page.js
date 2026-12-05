@@ -10,11 +10,13 @@ export default async function RestaurantTablePage({ params }) {
   // naye Next.js mein params ek Promise hai, isliye await
   const { slug, tableNo } = await params;
 
+  // app ka pehla hissa .env se, na mile to localhost (kitchen aur QR page bhi yahi karte hain)
+  const baseUrl = process.env.APP_URL || "http://localhost:3000";
+
   // restaurant ki details API se maango
-  const restaurantRes = await fetch(
-    `http://localhost:3000/api/restaurants/${slug}`,
-    { cache: "no-store" },
-  );
+  const restaurantRes = await fetch(`${baseUrl}/api/restaurants/${slug}`, {
+    cache: "no-store",
+  });
 
   // restaurant nahi mila to 404 page
   if (!restaurantRes.ok) notFound();
@@ -32,7 +34,7 @@ export default async function RestaurantTablePage({ params }) {
 
   // is restaurant ke menu items API se maango
   const menuRes = await fetch(
-    `http://localhost:3000/api/menu?restaurant=${encodeURIComponent(slug)}`,
+    `${baseUrl}/api/menu?restaurant=${encodeURIComponent(slug)}`,
     { cache: "no-store" },
   );
 
