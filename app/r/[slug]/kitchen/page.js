@@ -15,8 +15,8 @@ export default async function KitchenPage({ params }) {
   // naye Next.js mein params ek Promise hai, isliye await
   const { slug } = await params;
 
-  // app ka pehla hissa .env.local se, na mile to localhost
-  const baseUrl =  "http://localhost:3000";
+  // app ka pehla hissa .env se (Vercel par APP_URL), na mile to localhost
+const baseUrl = process.env.APP_URL || "http://localhost:3000";
 
   // restaurant ki details API se maango
   const res = await fetch(`${baseUrl}/api/restaurants/${slug}`, {
