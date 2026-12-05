@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 // database connect karne wala helper
 import dbConnect from "@/lib/db";
-// hamara MenuItem model or database mein dish save krne ka structure. 
+// hamara MenuItem model or database mein dish save krne ka structure.
 import MenuItem from "@/models/MenuItem";
 // restaurant ka model
 import Restaurant from "@/models/Restaurant";
@@ -20,7 +20,7 @@ const dishNames = [
   "Apple Frangipan Tart",
   "Beef and Mustard Pie",
 
-    // New items
+  // New items
   "Butter Chicken",
   "Chicken Biryani",
   "Paneer Butter Masala",
@@ -29,26 +29,31 @@ const dishNames = [
   "Mango Lassi",
 ];
 
+// live site par seed band, warna koi bhi menu delete kar sakta hai
+if (process.env.NODE_ENV === "production") {
+  return NextResponse.json({ error: "Not found" }, { status: 404 });
+}
+
 // jab /api/seed khulega tab ye function chalega
 export async function GET() {
   // pehle database connect karo
   await dbConnect();
 
   // restaurant banao, pehle se hai to wahi update karo (upsert), taaki duplicate na bane
-const restaurant = await Restaurant.findOneAndUpdate(
-  // is slug ka restaurant dhundho
-  { slug: "spice-route" },
-  // ye details rakho
-  {
-    name: "Spice Route Cafe",
-    slug: "spice-route",
-    currency: "₹",
-    gstRate: 0.05,
-    tableCount: 10,
-  },
-  // upsert: na mile to naya banao, new: update ke baad ka document wapas do
-  { upsert: true, new: true }
-);
+  const restaurant = await Restaurant.findOneAndUpdate(
+    // is slug ka restaurant dhundho
+    { slug: "spice-route" },
+    // ye details rakho
+    {
+      name: "Spice Route Cafe",
+      slug: "spice-route",
+      currency: "₹",
+      gstRate: 0.05,
+      tableCount: 10,
+    },
+    // upsert: na mile to naya banao, new: update ke baad ka document wapas do
+    { upsert: true, new: true },
+  );
 
   // yahan final items jama honge
   const items = [];
@@ -57,7 +62,7 @@ const restaurant = await Restaurant.findOneAndUpdate(
   for (const dish of dishNames) {
     // naam mein space ho sakta hai, isliye encodeURIComponent use kiya
     const res = await fetch(
-      `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(dish)}`
+      `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(dish)}`,
     );
     // response ko JSON mein badlo
     const data = await res.json();
@@ -100,6 +105,6 @@ const restaurant = await Restaurant.findOneAndUpdate(
   return NextResponse.json({
     message: "Seeded",
     restaurant: restaurant.slug,
-    count: items.length 
-    });
+    count: items.length,
+  });
 }
