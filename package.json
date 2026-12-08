@@ -6,9 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "create-owner": "node --env-file=.env.local scripts/create-owner.mjs"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.2",
     "next": "^16.4.6",
     "qrcode": "^1.5.4",

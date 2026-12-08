@@ -5,9 +5,11 @@
 
 
 
-// galat restaurant par 404 page dikhane ke liye
-import { notFound } from "next/navigation";
-// kitchen ka poora board (orders, tabs, columns)
+// galat restaurant par 404, login nahi to login page par bhejne ke liye
+import { notFound, redirect } from "next/navigation";
+// abhi kaun login hai
+import { getCurrentOwner } from "@/lib/auth";
+// kitchen ka poora board
 import KitchenBoard from "@/components/kitchen/KitchenBoard";
 
 // ye server component hai, slug URL se aata hai
@@ -15,8 +17,12 @@ export default async function KitchenPage({ params }) {
   // naye Next.js mein params ek Promise hai, isliye await
   const { slug } = await params;
 
-  // app ka pehla hissa .env se (Vercel par APP_URL), na mile to localhost
-const baseUrl = process.env.APP_URL || "http://localhost:3000";
+  // login nahi hai to login page par bhej do
+  const owner = await getCurrentOwner();
+  if (!owner) redirect("/login");
+
+  // app ka pehla hissa .env.local se, na mile to localhost
+  const baseUrl = process.env.APP_URL || "http://localhost:3000";
 
   // restaurant ki details API se maango
   const res = await fetch(`${baseUrl}/api/restaurants/${slug}`, {
@@ -29,7 +35,10 @@ const baseUrl = process.env.APP_URL || "http://localhost:3000";
   // response ko JSON mein badlo
   const restaurant = await res.json();
 
-  // board ko restaurant ka slug aur naam do, baaki kaam wo khud karega
+  // ye owner kisi doosre restaurant ka hai to 404, kuch bataye bina
+  if (String(restaurant._id) !== owner.restaurantId) notFound();
+
+  // board ko restaurant ka slug aur naam do
   return (
     <KitchenBoard
       restaurantSlug={restaurant.slug}

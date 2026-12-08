@@ -1,4 +1,3 @@
-
 // Poora code kya karta hai
 
 // Customer "Place order" dabata hai to browser server ko cart bhejta hai. Server browser par bharosa nahi karta, isliye 4 kaam karta hai:
@@ -8,8 +7,6 @@
 // Order ke items banata hai (naam aur price database ka, sirf qty browser ki)
 // Total nikaalke order save karta hai
 
-
-
 // JSON response bhejne ke liye
 import { NextResponse } from "next/server";
 // database connect karne wala helper
@@ -18,6 +15,8 @@ import dbConnect from "@/lib/db";
 import MenuItem from "@/models/MenuItem";
 import Order from "@/models/Order";
 import Restaurant from "@/models/Restaurant";
+// abhi kaun login hai
+import { getCurrentOwner } from "@/lib/auth";
 
 // jab browser /api/orders par POST bhejega tab ye chalega
 export async function POST(request) {
@@ -30,7 +29,10 @@ export async function POST(request) {
 
     // restaurant ka slug nahi aaya to error
     if (!restaurantSlug) {
-      return NextResponse.json({ error: "Restaurant is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Restaurant is required" },
+        { status: 400 },
+      );
     }
 
     // slug se restaurant dhundho
@@ -40,15 +42,25 @@ export async function POST(request) {
 
     // restaurant nahi mila to 404
     if (!restaurant) {
-      return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Restaurant not found" },
+        { status: 404 },
+      );
     }
 
     // table number ko number mein badlo
     const table = Number(tableNumber);
 
     // table poora number ho aur 1 se tableCount ke beech ho
-    if (!Number.isInteger(table) || table < 1 || table > restaurant.tableCount) {
-      return NextResponse.json({ error: "Invalid table number" }, { status: 400 });
+    if (
+      !Number.isInteger(table) ||
+      table < 1 ||
+      table > restaurant.tableCount
+    ) {
+      return NextResponse.json(
+        { error: "Invalid table number" },
+        { status: 400 },
+      );
     }
 
     // items khali ho ya list hi na ho to error
@@ -82,7 +94,7 @@ export async function POST(request) {
       if (!found) {
         return NextResponse.json(
           { error: "An item is no longer available" },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -117,13 +129,12 @@ export async function POST(request) {
   } catch (error) {
     // koi bhi gadbad ho to server crash na kare
     console.error(error);
-    return NextResponse.json({ error: "Could not place order" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not place order" },
+      { status: 500 },
+    );
   }
 }
-
-
-
-
 
 // jab koi /api/orders par GET bhejega (kitchen page orders maangega) tab ye chalega
 export async function GET(request) {
@@ -131,13 +142,22 @@ export async function GET(request) {
     // pehle database se connect karo
     await dbConnect();
 
+    // login nahi hai to 401, kitchen ki list sirf owner dekh sakta hai
+    const owner = await getCurrentOwner();
+    if (!owner) {
+      return NextResponse.json({ error: "Login required" }, { status: 401 });
+    }
+
     // URL se ?restaurant=... wali value nikaalo
     const { searchParams } = new URL(request.url);
     const slug = searchParams.get("restaurant");
 
     // slug nahi diya to error, kyunki bina restaurant ke orders nahi de sakte
     if (!slug) {
-      return NextResponse.json({ error: "Restaurant is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Restaurant is required" },
+        { status: 400 },
+      );
     }
 
     // slug se restaurant dhundho
@@ -145,7 +165,15 @@ export async function GET(request) {
 
     // restaurant nahi mila to 404
     if (!restaurant) {
-      return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Restaurant not found" },
+        { status: 404 },
+      );
+    }
+
+    // ye owner doosre restaurant ka hai to 403
+    if (String(restaurant._id) !== owner.restaurantId) {
+      return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
 
     // is restaurant ke wo orders lo jo abhi serve nahi hue
@@ -161,6 +189,9 @@ export async function GET(request) {
   } catch (error) {
     // koi bhi gadbad ho to server crash na kare
     console.error(error);
-    return NextResponse.json({ error: "Could not load orders" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not load orders" },
+      { status: 500 },
+    );
   }
 }

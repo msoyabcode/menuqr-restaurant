@@ -17,6 +17,12 @@
 import { useState, useEffect, useCallback } from "react";
 // ek order ka card
 import OrderTicket from "@/components/kitchen/OrderTicket";
+// login page par bhejne ke liye
+import { useRouter } from "next/navigation";
+// logout ka button
+import LogoutButton from "@/components/auth/LogoutButton";
+
+
 
 // kitne milisecond baad orders dobara maangne hain (5 second)
 const POLL_INTERVAL_MS = 5000;
@@ -71,6 +77,8 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
   // status badalne mein error aaye to message
   const [actionError, setActionError] = useState("");
 
+    // session khatam ho to login page par bhejne ke liye
+  const router = useRouter();
 
   // server se active orders maangne wala function
   const loadOrders = useCallback(async () => {
@@ -80,6 +88,12 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
         `/api/orders?restaurant=${encodeURIComponent(restaurantSlug)}`,
         { cache: "no-store" }
       );
+
+            // login khatam ho gaya to login page par bhejo
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
 
       // server ne error diya to catch mein bhejo
       if (!res.ok) throw new Error("Could not load orders");
@@ -129,6 +143,12 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
       // server ka jawab padho
       const data = await res.json();
 
+            // login khatam ho gaya to login page par bhejo
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+
       // fail hua to message dikhao
       if (!res.ok) {
         setActionError(data.error || "Could not update order");
@@ -150,6 +170,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     // poora page, light grey background
     <div className="min-h-screen bg-gray-100">
       {/* upar ki dark bar */}
+           {/* upar ki dark bar */}
       <header className="bg-gray-900 px-4 py-4 text-white md:px-8">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -160,18 +181,25 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
               {restaurantName}
             </h1>
           </div>
-          {/* Live ya Offline badge */}
-          <div
-            className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${
-              hasConnectionError ? "bg-red-500/30" : "bg-green-500/25"
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                hasConnectionError ? "bg-red-400" : "bg-green-400"
+
+          {/* right side: Live badge aur logout button ek saath */}
+          <div className="flex items-center gap-2">
+            {/* Live ya Offline badge */}
+            <div
+              className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${
+                hasConnectionError ? "bg-red-500/30" : "bg-green-500/25"
               }`}
-            />
-            {hasConnectionError ? "Offline, retrying..." : "Live"}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  hasConnectionError ? "bg-red-400" : "bg-green-400"
+                }`}
+              />
+              {hasConnectionError ? "Offline, retrying..." : "Live"}
+            </div>
+
+            {/* logout button */}
+            <LogoutButton />
           </div>
         </div>
       </header>
