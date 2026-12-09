@@ -45,7 +45,7 @@ export default function LoginForm() {
       }
 
       // sahi hua: kitchen page par bhejo, refresh se server naye cookie ke saath page banaye
-      router.push(`/r/${data.restaurantSlug}/kitchen`);
+      router.push(`/r/${data.restaurantSlug}/admin`);
       router.refresh();
     } catch (error) {
       // internet ya server band
