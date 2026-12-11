@@ -16,35 +16,35 @@ export default function CartSheet({
   placedOrder,
   restaurantName,
   tableNo,
-  gstRate
+  gstRate,
 }) {
   // cart band hai to kuch mat dikhao
   if (!isCartOpen) return null;
   // order ho gaya hai to cart nahi, sirf success screen dikhao
-if (placedOrder) {
-  return (
-    // wahi kaala parda
-    <div
-      onClick={onCloseCart}
-      className="fixed inset-0 z-50 flex items-end bg-black/60"
-    >
-      {/* white panel, click yahin ruk jaye */}
+  if (placedOrder) {
+    return (
+      // wahi kaala parda
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="mx-auto w-full max-w-xl rounded-t-3xl bg-white"
+        onClick={onCloseCart}
+        className="fixed inset-0 z-50 flex items-end bg-black/60"
       >
-        {/* Back to menu dabne par cart band, aur placedOrder bhi saaf */}
-        <OrderSuccess order={placedOrder} onDone={onCloseCart} />
+        {/* white panel, click yahin ruk jaye */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mx-auto w-full max-w-xl rounded-t-3xl bg-white"
+        >
+          {/* Back to menu dabne par cart band, aur placedOrder bhi saaf */}
+          <OrderSuccess order={placedOrder} onDone={onCloseCart} />
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   // subtotal: sab items ka price * qty ka jod, bina tax ke
   const subtotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
 
   // GST: restaurant ke rate se, Math.round se poora number
-const gst = Math.round(subtotal * gstRate);
+  const gst = Math.round(subtotal * gstRate);
 
   // total: customer yahi dega
   const total = subtotal + gst;
@@ -70,7 +70,9 @@ const gst = Math.round(subtotal * gstRate);
             {/* panel ka title */}
             <h2 className="text-xl font-extrabold text-gray-900">Your order</h2>
             {/* table number, abhi fixed, baad mein URL se aayega */}
-            <p className="text-xs text-gray-500">Table {tableNo} · {restaurantName}</p>
+            <p className="text-xs text-gray-500">
+              Table {tableNo} · {restaurantName}
+            </p>
           </div>
           {/* gol grey close button */}
           <button
@@ -105,14 +107,19 @@ const gst = Math.round(subtotal * gstRate);
                     key={c._id}
                     className="flex items-center gap-3 border-b border-gray-100 py-3 last:border-b-0"
                   >
-                    {/* item ki chhoti gol-corner photo */}
-                    <Image
-                      src={c.image}
-                      alt={c.name}
-                      width={56}
-                      height={56}
-                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                    />
+                    {/* photo ho to dikhao, na ho to grey dabba */}
+                    {c.image ? (
+                      <Image
+                        src={c.image}
+                        alt={c.name}
+                        width={56}
+                        height={56}
+                        className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                        unoptimized={c.image.startsWith("/api/")}
+                      />
+                    ) : (
+                      <div className="h-14 w-14 shrink-0 rounded-xl bg-gray-200" />
+                    )}
 
                     {/* beech: naam, veg dot, price x qty */}
                     <div className="min-w-0 flex-1">

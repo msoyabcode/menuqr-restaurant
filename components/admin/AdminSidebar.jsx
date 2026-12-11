@@ -19,12 +19,13 @@ export default function AdminSidebar({ restaurantSlug, restaurantName }) {
   const navItems = [
     { label: "Dashboard", href: `/r/${restaurantSlug}/admin` },
     { label: "Kitchen screen", href: `/r/${restaurantSlug}/kitchen` },
-    { label: "Table QR codes", href: `/r/${restaurantSlug}/qr` },
+    { label: "Table QR codes", href: `/r/${restaurantSlug}/admin/qr` },
+    { label: "Menu items", href: `/r/${restaurantSlug}/admin/menu` },
   ];
 
   return (
     // dark sidebar: mobile par upar ki bar, bade screen par left mein poori height
-    <aside className="bg-gray-900 text-white md:min-h-screen md:w-60 md:shrink-0">
+    <aside className="bg-gray-900 text-white md:min-h-screen md:w-60 md:shrink-0 print:hidden">
       {/* upar ki row: naam aur mobile par Menu button */}
       <div className="flex items-center justify-between p-4 md:block md:px-5 md:pt-6">
         <div>

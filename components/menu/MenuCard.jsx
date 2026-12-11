@@ -9,13 +9,29 @@ export default function MenuCard({ item, qty, onAdd, onRemove }) {
       {/* photo wala hissa, relative isliye ki rating aur dot isi ke upar tikenge */}
       <div className="relative">
         {/* item ki photo */}
-        <Image
+        {/* <Image
           src={item.image}
           alt={item.name}
           width={300}
           height={200}
           className="h-36 w-full object-cover"
-        />
+        /> */}
+
+                {/* photo ho to dikhao, na ho to grey dabba (naye item mein abhi photo nahi hoti) */}
+        {item.image ? (
+          <Image
+            src={item.image}
+            alt={item.name}
+            width={300}
+            height={200}
+            className="h-36 w-full object-cover"
+            unoptimized={item.image.startsWith("/api/")}
+          />
+        ) : (
+          <div className="flex h-36 w-full items-center justify-center bg-gray-200 text-sm text-gray-500">
+            No photo
+          </div>
+        )}
 
         {/* rating box: photo ke upar-left kone mein */}
         <div className="absolute left-2 top-2 rounded-lg bg-white px-2 py-1 text-xs font-bold text-black">
