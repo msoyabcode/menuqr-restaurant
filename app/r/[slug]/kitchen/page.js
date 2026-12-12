@@ -4,11 +4,12 @@
 //  aur theek ho to KitchenBoard ko dikhata hai.
 
 
-
 // galat restaurant par 404, login nahi to login page par bhejne ke liye
 import { notFound, redirect } from "next/navigation";
 // abhi kaun login hai
 import { getCurrentOwner } from "@/lib/auth";
+// restaurant seedha database se padhne ka helper
+import { getRestaurantBySlug } from "@/lib/restaurantData";
 // kitchen ka poora board
 import KitchenBoard from "@/components/kitchen/KitchenBoard";
 
@@ -21,22 +22,11 @@ export default async function KitchenPage({ params }) {
   const owner = await getCurrentOwner();
   if (!owner) redirect("/login");
 
-  // app ka pehla hissa .env.local se, na mile to localhost
-  const baseUrl = process.env.APP_URL || "http://localhost:3000";
+  // restaurant seedha database se
+  const restaurant = await getRestaurantBySlug(slug);
 
-  // restaurant ki details API se maango
-  const res = await fetch(`${baseUrl}/api/restaurants/${slug}`, {
-    cache: "no-store",
-  });
-
-  // restaurant nahi mila to 404 page
-  if (!res.ok) notFound();
-
-  // response ko JSON mein badlo
-  const restaurant = await res.json();
-
-  // ye owner kisi doosre restaurant ka hai to 404, kuch bataye bina
-  if (String(restaurant._id) !== owner.restaurantId) notFound();
+  // restaurant na ho, ya ye owner kisi doosre restaurant ka ho to 404
+  if (!restaurant || restaurant.id !== owner.restaurantId) notFound();
 
   // board ko restaurant ka slug aur naam do
   return (
