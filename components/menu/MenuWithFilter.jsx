@@ -13,6 +13,8 @@ import CartSheet from "@/components/cart/CartSheet";
 import { saveTrackedOrder, getTrackedOrder } from "@/lib/trackedOrder";
 // upar wala "Track my order" banner
 import TrackOrderButton from "@/components/tracking/TrackOrderButton";
+// menu ke server data ko dobara laane ke liye
+import { useRouter } from "next/navigation";
 
 
 
@@ -24,6 +26,10 @@ export default function MenuWithFilter({
   tableNo,
   gstRate,
 }) {
+
+    // server ka data (naye prices) dobara laane ke liye
+  const router = useRouter();
+
   // kaun sa filter chuna hai: All, Veg ya Non-veg
   const [filter, setFilter] = useState("All");
   // cart ki list, shuruaat mein khali
@@ -119,13 +125,27 @@ useEffect(() => {
           restaurantSlug,
           // kis table ka order hai, URL se aaya hua number
           tableNumber: tableNo,
-          items: cart.map((c) => ({ _id: c._id, qty: c.qty })),
+          items: cart.map((c) => ({ _id: c._id, qty: c.qty, price: c.price })),
         }),
       });
 
       // server ka jawab JSON mein badlo
       const data = await res.json();
 
+          // price badal gaye: cart ke prices naye karo, menu refresh karo, customer ko batao
+    if (res.status === 409 && data.updatedPrices) {
+      // har updated price ke hisaab se cart ka item badlo
+      setCart((prev) =>
+        prev.map((c) => {
+          const updated = data.updatedPrices.find((u) => u._id === c._id);
+          return updated ? { ...c, price: updated.price } : c;
+        })
+      );
+      // menu ke cards ke prices bhi naye
+      router.refresh();
+      setOrderError(data.error);
+      return;
+    }
       // fetch 400/500 par error nahi deta, isliye khud check karo
       if (!res.ok) {
         setOrderError(data.error || "Could not place order");

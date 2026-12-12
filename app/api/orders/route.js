@@ -107,6 +107,29 @@ export async function POST(request) {
       });
     }
 
+    // customer ne jo price dekha tha aur database ka price alag ho to order mat banao
+    const changedPrices = [];
+    for (const i of items) {
+      // is item ka asli menu item
+      const found = menuItems.find((m) => String(m._id) === String(i._id));
+
+      // customer ne price bheja hai aur wo database se alag hai
+      if (i.price !== undefined && Number(i.price) !== found.price) {
+        changedPrices.push({ _id: String(found._id), price: found.price });
+      }
+    }
+
+    // koi bhi price badla ho to 409 ke saath naye prices wapas
+    if (changedPrices.length > 0) {
+      return NextResponse.json(
+        {
+          error: "Some prices have changed. Please review your order.",
+          updatedPrices: changedPrices,
+        },
+        { status: 409 },
+      );
+    }
+
     // subtotal: price * qty ka jod
     const subtotal = orderItems.reduce((sum, o) => sum + o.price * o.qty, 0);
     // GST: is restaurant ke rate se, poora number
