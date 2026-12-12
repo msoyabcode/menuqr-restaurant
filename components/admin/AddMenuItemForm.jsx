@@ -4,6 +4,8 @@
 import { useState } from "react";
 // login khatam ho to login page par bhejne ke liye
 import { useRouter } from "next/navigation";
+// photo chhoti karke upload karne wala helper
+import { uploadMenuPhoto } from "@/lib/uploadMenuPhoto";
 
 // naya item ban jaye to onCreated chalega, Cancel par onCancel
 export default function AddMenuItemForm({ onCreated, onCancel }) {
@@ -16,6 +18,8 @@ export default function AddMenuItemForm({ onCreated, onCancel }) {
   const [description, setDescription] = useState("");
   const [prepTime, setPrepTime] = useState("");
   const [isVeg, setIsVeg] = useState(true);
+  // chuni hui photo, abhi koi nahi
+  const [photoFile, setPhotoFile] = useState(null);
   // galat hone par message
   const [formError, setFormError] = useState("");
   // bhejte waqt true
@@ -31,7 +35,7 @@ export default function AddMenuItemForm({ onCreated, onCancel }) {
     setFormError("");
 
     try {
-      // server ko naya item bhejo
+      // pehle item banao
       const res = await fetch("/api/admin/menu", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -51,8 +55,38 @@ export default function AddMenuItemForm({ onCreated, onCancel }) {
         return;
       }
 
+      // photo chuni thi to ab upload karke item se jodo
+      let notice = "";
+      if (photoFile) {
+        try {
+          // photo chhoti karke upload karo, link lo
+          const url = await uploadMenuPhoto(photoFile);
+
+          // item mein photo ka link save karo
+          const patchRes = await fetch(`/api/admin/menu/${data.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: url }),
+          });
+          const patched = await patchRes.json();
+          if (!patchRes.ok) throw new Error(patched.error || "Could not save photo");
+
+          // list mein naya item photo ke saath dikhe
+          data.image = patched.image || "";
+        } catch (photoError) {
+          // login khatam ho gaya
+          if (photoError.status === 401) {
+            router.push("/login");
+            return;
+          }
+          // item ban chuka hai, bas photo nahi lagi
+          notice =
+            "Item added, but the photo could not be uploaded. Use Add photo on the item to try again.";
+        }
+      }
+
       // ban gaya: list ko batao, form band ho jayega
-      onCreated(data);
+      onCreated(data, notice);
     } catch (error) {
       // internet ya server band
       setFormError("Network problem, please try again");
@@ -113,6 +147,32 @@ export default function AddMenuItemForm({ onCreated, onCancel }) {
         >
           Non-veg
         </button>
+      </div>
+
+      {/* photo chunna (zaroori nahi): label dabane par file chooser khulta hai */}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <label className="flex h-11 cursor-pointer items-center rounded-xl border-2 border-dashed border-gray-300 px-4 text-sm font-semibold text-gray-700 focus-within:ring-2 focus-within:ring-orange-400">
+          {photoFile ? "Change photo" : "Choose photo (optional)"}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+          />
+        </label>
+        {/* chuni hui photo ka naam aur hatane ka button */}
+        {photoFile && (
+          <div className="flex min-w-0 items-center gap-2 text-sm text-gray-600">
+            <span className="truncate">{photoFile.name}</span>
+            <button
+              type="button"
+              onClick={() => setPhotoFile(null)}
+              className="shrink-0 font-semibold text-red-600"
+            >
+              Remove
+            </button>
+          </div>
+        )}
       </div>
 
       {/* galat hone par laal message */}

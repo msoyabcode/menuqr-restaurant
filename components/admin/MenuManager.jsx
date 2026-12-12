@@ -550,10 +550,11 @@ export default function MenuManager({ initialItems }) {
     if (ok) setEditingPriceId(null);
   };
 
-  // naya item ban gaya: list mein sabse upar jodo aur form band
-  const handleItemCreated = (newItem) => {
+    // naya item ban gaya: list mein sabse upar jodo, form band, photo ka message ho to dikhao
+  const handleItemCreated = (newItem, notice) => {
     setItems((prev) => [newItem, ...prev]);
     setIsAddFormOpen(false);
+    setMenuError(notice || "");
   };
 
   return (
