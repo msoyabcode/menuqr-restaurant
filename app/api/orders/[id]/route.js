@@ -2,15 +2,12 @@
 import { NextResponse } from "next/server";
 // galat _id pehchanne ke liye
 import mongoose from "mongoose";
-// database connect karne wala helper
+// database aur login ka kaam
 import dbConnect from "@/lib/db";
-// order ka model
-import Order from "@/models/Order";
-// order ke saath restaurant ka naam laane (populate) ke liye model registered hona chahiye
-import Restaurant from "@/models/Restaurant";
-
-// abhi kaun login hai
 import { getCurrentOwner } from "@/lib/auth";
+// order ka model, aur restaurant ka model (populate ke liye zaroori)
+import Order from "@/models/Order";
+import Restaurant from "@/models/Restaurant";
 
 // har status ke baad sirf ye status aa sakta hai (served ke baad kuch nahi)
 const NEXT_STATUS = {
@@ -46,14 +43,11 @@ export async function GET(request, { params }) {
   } catch (error) {
     // koi bhi gadbad ho to server crash na kare
     console.error(error);
-    return NextResponse.json(
-      { error: "Could not load order" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Could not load order" }, { status: 500 });
   }
 }
 
-// jab staff status badlega tab ye chalega, id URL se aati hai
+// jab kitchen ka staff status badlega tab ye chalega, id URL se aati hai
 export async function PATCH(request, { params }) {
   try {
     // pehle database se connect karo
@@ -78,10 +72,7 @@ export async function PATCH(request, { params }) {
 
     // status nahi bheja to error
     if (!status) {
-      return NextResponse.json(
-        { error: "Status is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Status is required" }, { status: 400 });
     }
 
     // order database se dhundho
@@ -97,6 +88,11 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
 
+    // NAYA: payment hua nahi to kitchen status nahi badal sakti
+    if (order.paymentStatus !== "paid") {
+      return NextResponse.json({ error: "Order is not paid yet" }, { status: 400 });
+    }
+
     // is order ke liye agla valid status kaun sa hai
     const allowed = NEXT_STATUS[order.status];
 
@@ -104,7 +100,7 @@ export async function PATCH(request, { params }) {
     if (!allowed || allowed !== status) {
       return NextResponse.json(
         { error: `Cannot move order from ${order.status} to ${status}` },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -117,9 +113,6 @@ export async function PATCH(request, { params }) {
   } catch (error) {
     // koi bhi gadbad ho to server crash na kare
     console.error(error);
-    return NextResponse.json(
-      { error: "Could not update order" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Could not update order" }, { status: 500 });
   }
 }

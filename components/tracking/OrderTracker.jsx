@@ -88,6 +88,9 @@ export default function OrderTracker({ orderId }) {
     );
   }
 
+  // payment ho chuka hai ya nahi (purane orders mein ye field nahi hoti, wo paid maane jate hain)
+  const isPaid = order.paymentStatus !== "pending";
+
   // poori _id lambi hoti hai, isliye aakhri 6 akshar bade karke order number
   const orderNumber = order._id.slice(-6).toUpperCase();
 
@@ -107,18 +110,25 @@ export default function OrderTracker({ orderId }) {
           <p className="text-xs opacity-90">
             {order.restaurant?.name} · Table {order.tableNumber}
           </p>
-          {/* status ke hisaab se bada message */}
+          {/* badlav 1: payment hua ho to status ka message, warna payment ka intezaar */}
           <h1 className="mt-1 text-2xl font-extrabold">
-            {STATUS_HEADLINES[order.status]}
+            {isPaid ? STATUS_HEADLINES[order.status] : "Waiting for payment"}
           </h1>
         </div>
       </header>
 
       {/* neeche ke cards, -mt-10 se header ke upar thode chadhe hue */}
       <main className="mx-auto -mt-10 max-w-xl space-y-4 px-4">
-        {/* status timeline ka white card */}
+        {/* badlav 2: payment hua ho to timeline, warna payment ka message */}
         <div className="rounded-2xl bg-white p-5 shadow">
-          <OrderStatusTimeline status={order.status} />
+          {isPaid ? (
+            <OrderStatusTimeline status={order.status} />
+          ) : (
+            <p className="text-sm text-gray-600">
+              Your payment has not been confirmed yet. If you have already paid,
+              please wait a moment or ask the staff.
+            </p>
+          )}
         </div>
 
         {/* order ka white card: number, table, items, bill */}

@@ -14,15 +14,18 @@ const orderItemSchema = new mongoose.Schema(
     qty: { type: Number, required: true },
   },
   // har item ki alag _id nahi chahiye
-  { _id: false }
+  { _id: false },
 );
 
 // poore order ka structure (poore order ka)
 const orderSchema = new mongoose.Schema(
   {
-
     // ye order kis restaurant ka hai (Restaurant ki _id), abhi required nahi
-    restaurant: { type: mongoose.Schema.Types.ObjectId, ref: "Restaurant", required: true },
+    restaurant: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Restaurant",
+      required: true,
+    },
     // kis table ka order hai
     tableNumber: { type: Number, required: true },
     // order ke items ki list
@@ -39,9 +42,23 @@ const orderSchema = new mongoose.Schema(
       enum: ["placed", "preparing", "ready", "served"],
       default: "placed",
     },
+    // payment ki halat: pehle pending, payment verify hone ke baad hi paid
+    paymentStatus: {
+      type: String,
+      enum: ["pending", "paid"],
+      default: "pending",
+    },
+    // Razorpay ke order ki id, payment verify karte waqt kaam aati hai
+    razorpayOrderId: { type: String },
+
+    // Razorpay ki payment ki id, verify ke baad save hoti hai
+    razorpayPaymentId: { type: String },
+
+    // payment kab hua
+    paidAt: { type: Date },
   },
   // createdAt aur updatedAt apne aap
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // model pehle se bana ho to wahi use karo, nahi to naya banao

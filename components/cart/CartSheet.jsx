@@ -197,29 +197,33 @@ export default function CartSheet({
           )}
         </div>
 
-        {/* neeche chipka hua button: cart khali na ho tabhi dikhao */}
-        {/* neeche chipka hua hissa: cart khali na ho tabhi dikhao */}
+               {/* neeche chipka hua hissa: cart khali na ho tabhi dikhao */}
         {cart.length > 0 && (
           <div className="border-t border-gray-200 bg-white p-4">
-            {/* order fail hua to laal message, warna kuch nahi */}
+            {/* order ya payment mein dikkat ho to laal message, warna kuch nahi */}
             {orderError && (
               <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
                 {orderError}
               </p>
             )}
 
-            {/* Place order button: dabne par order server ko jaata hai */}
+            {/* Pay now button: dabne par server order banata hai aur payment popup khulta hai */}
             <button
               onClick={onPlaceOrder}
-              // order jaate waqt button band, dobara nahi dab sakta
+              // kaam chal raha ho to button band
               disabled={isPlacingOrder}
               className="flex w-full items-center justify-between rounded-2xl bg-orange-600 px-5 py-4 font-bold text-white shadow-lg disabled:opacity-60"
             >
-              {/* bhejte waqt text badal jata hai */}
-              <span>{isPlacingOrder ? "Placing order..." : "Place order"}</span>
+              {/* kaam chal raha ho to text badal jata hai */}
+              <span>{isPlacingOrder ? "Please wait..." : "Pay now"}</span>
               {/* total price */}
               <span>₹{total}</span>
             </button>
+
+            {/* chhota hint: kaun se tareeke chalte hain */}
+            <p className="mt-2 text-center text-xs text-gray-500">
+              Secure payment by Razorpay · UPI, cards, netbanking
+            </p>
           </div>
         )}
       </div>

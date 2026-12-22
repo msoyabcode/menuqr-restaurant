@@ -15,7 +15,8 @@ import { saveTrackedOrder, getTrackedOrder } from "@/lib/trackedOrder";
 import TrackOrderButton from "@/components/tracking/TrackOrderButton";
 // menu ke server data ko dobara laane ke liye
 import { useRouter } from "next/navigation";
-
+// Razorpay ka payment window kholne ke liye
+import { loadRazorpay } from "@/lib/loadRazorpay";
 
 
 // page.js se items ki list prop mein aati hai
@@ -104,9 +105,156 @@ useEffect(() => {
     setCart(updated.filter((c) => c.qty > 0));
   };
 
-  // cart ko server par bhejkar order banane wala function
+//   // cart ko server par bhejkar order banane wala function
+//   const placeOrder = async () => {
+//     // pehle se order ja raha hai to dobara mat bhejo
+//     if (isPlacingOrder) return;
+
+//     // loading shuru, purana error saaf
+//     setIsPlacingOrder(true);
+//     setOrderError("");
+
+//     try {
+//       // server ko POST bhejo, relative URL isliye ki client component hai
+//       const res = await fetch("/api/orders", {
+//         method: "POST",
+//         // batao ki body JSON hai
+//         headers: { "Content-Type": "application/json" },
+//         // body text mein badlo: sirf _id aur qty bhejo, price server khud nikaalega
+//         body: JSON.stringify({
+//           // kis restaurant ka order hai, URL se aaya hua slug
+//           restaurantSlug,
+//           // kis table ka order hai, URL se aaya hua number
+//           tableNumber: tableNo,
+//           items: cart.map((c) => ({ _id: c._id, qty: c.qty, price: c.price })),
+//         }),
+//       });
+
+//       // server ka jawab JSON mein badlo
+//       const data = await res.json();
+
+//           // price badal gaye: cart ke prices naye karo, menu refresh karo, customer ko batao
+//     if (res.status === 409 && data.updatedPrices) {
+//       // har updated price ke hisaab se cart ka item badlo
+//       setCart((prev) =>
+//         prev.map((c) => {
+//           const updated = data.updatedPrices.find((u) => u._id === c._id);
+//           return updated ? { ...c, price: updated.price } : c;
+//         })
+//       );
+//       // menu ke cards ke prices bhi naye
+//       router.refresh();
+//       setOrderError(data.error);
+//       return;
+//     }
+//       // fetch 400/500 par error nahi deta, isliye khud check karo
+//       if (!res.ok) {
+//         setOrderError(data.error || "Could not place order");
+//         return;
+//       }
+
+//       // order ho gaya: server ka order yaad rakho aur cart khali karo
+//       setPlacedOrder(data);
+//       // order ki id browser mein bhi save karo, taaki menu par wapas aake bhi track kar sake
+// saveTrackedOrder(restaurantSlug, tableNo, data._id);
+// setTrackedOrderId(data._id);
+//       setCart([]);
+//     } catch (error) {
+//       // internet ya server band ho to yahan aayega
+//       setOrderError("Network problem, please try again");
+//     } finally {
+//       // success ho ya error, loading band
+//       setIsPlacingOrder(false);
+//     }
+//   };
+
+  // payment ho gaya: server se signature check karwao, sahi ho to order confirm
+  const confirmPayment = async (order, response) => {
+    // confirm hote waqt button band
+    setIsPlacingOrder(true);
+    setOrderError("");
+
+    // confirm na ho paye to customer ko ye message, payment id ke saath
+    const unconfirmedMessage = `Payment received but could not be confirmed. Please show this to the staff: ${response.razorpay_payment_id}`;
+
+    try {
+      // server ko payment id aur signature bhejo
+      const res = await fetch("/api/payments/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: order._id,
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpaySignature: response.razorpay_signature,
+        }),
+      });
+
+      // server ka jawab, ab paid order
+      const paidOrder = await res.json();
+
+      // confirm nahi hua
+      if (!res.ok) {
+        setOrderError(unconfirmedMessage);
+        return;
+      }
+
+      // order confirm: success screen, cart khali, order ki id yaad rakho
+      setPlacedOrder(paidOrder);
+      setCart([]);
+      saveTrackedOrder(restaurantSlug, tableNo, paidOrder._id);
+      setTrackedOrderId(paidOrder._id);
+    } catch (error) {
+      // internet gaya, lekin payment ho chuka hai
+      setOrderError(unconfirmedMessage);
+    } finally {
+      // button wapas chalu
+      setIsPlacingOrder(false);
+    }
+  };
+
+  // Razorpay ka payment popup kholo
+  const openPaymentWindow = (order) => {
+    // payment safal hua ya nahi, popup band hone par message ke liye
+    let isPaid = false;
+
+    const razorpay = new window.Razorpay({
+      // test ya live key, browser ke liye
+      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+      // server ne jo amount (paise mein) aur Razorpay order id di
+      amount: order.payment.amount,
+      currency: order.payment.currency,
+      order_id: order.payment.razorpayOrderId,
+      // popup mein jo naam aur description dikhe
+      name: restaurantName,
+      description: `Table ${tableNo} order`,
+      theme: { color: "#E8590C" },
+      // payment safal hone par ye chalega
+      handler: (response) => {
+        isPaid = true;
+        confirmPayment(order, response);
+      },
+      modal: {
+        // customer ne popup band kiya, payment safal nahi hua to message
+        ondismiss: () => {
+          if (!isPaid) {
+            setOrderError("Payment cancelled. Your cart is safe, tap Pay now to try again.");
+          }
+        },
+      },
+    });
+
+    // payment fail hone par message
+    razorpay.on("payment.failed", () => {
+      setOrderError("Payment failed. Please try again.");
+    });
+
+    // popup kholo
+    razorpay.open();
+  };
+
+  // cart ko server par bhejo, phir payment popup kholo
   const placeOrder = async () => {
-    // pehle se order ja raha hai to dobara mat bhejo
+    // pehle se kaam chal raha hai to dobara mat bhejo
     if (isPlacingOrder) return;
 
     // loading shuru, purana error saaf
@@ -114,55 +262,53 @@ useEffect(() => {
     setOrderError("");
 
     try {
-      // server ko POST bhejo, relative URL isliye ki client component hai
+      // server pending order aur Razorpay order banayega
       const res = await fetch("/api/orders", {
         method: "POST",
-        // batao ki body JSON hai
         headers: { "Content-Type": "application/json" },
-        // body text mein badlo: sirf _id aur qty bhejo, price server khud nikaalega
         body: JSON.stringify({
-          // kis restaurant ka order hai, URL se aaya hua slug
           restaurantSlug,
-          // kis table ka order hai, URL se aaya hua number
           tableNumber: tableNo,
           items: cart.map((c) => ({ _id: c._id, qty: c.qty, price: c.price })),
         }),
       });
 
-      // server ka jawab JSON mein badlo
+      // server ka jawab padho
       const data = await res.json();
 
-          // price badal gaye: cart ke prices naye karo, menu refresh karo, customer ko batao
-    if (res.status === 409 && data.updatedPrices) {
-      // har updated price ke hisaab se cart ka item badlo
-      setCart((prev) =>
-        prev.map((c) => {
-          const updated = data.updatedPrices.find((u) => u._id === c._id);
-          return updated ? { ...c, price: updated.price } : c;
-        })
-      );
-      // menu ke cards ke prices bhi naye
-      router.refresh();
-      setOrderError(data.error);
-      return;
-    }
-      // fetch 400/500 par error nahi deta, isliye khud check karo
+      // price badal gaye: cart ke prices naye karo, menu refresh karo, customer ko batao
+      if (res.status === 409 && data.updatedPrices) {
+        setCart((prev) =>
+          prev.map((c) => {
+            const updated = data.updatedPrices.find((u) => u._id === c._id);
+            return updated ? { ...c, price: updated.price } : c;
+          })
+        );
+        router.refresh();
+        setOrderError(data.error);
+        return;
+      }
+
+      // koi aur error
       if (!res.ok) {
         setOrderError(data.error || "Could not place order");
         return;
       }
 
-      // order ho gaya: server ka order yaad rakho aur cart khali karo
-      setPlacedOrder(data);
-      // order ki id browser mein bhi save karo, taaki menu par wapas aake bhi track kar sake
-saveTrackedOrder(restaurantSlug, tableNo, data._id);
-setTrackedOrderId(data._id);
-      setCart([]);
+      // Razorpay ka script load karo
+      const isLoaded = await loadRazorpay();
+      if (!isLoaded) {
+        setOrderError("Could not open payment. Check your internet and try again.");
+        return;
+      }
+
+      // payment popup kholo
+      openPaymentWindow(data);
     } catch (error) {
-      // internet ya server band ho to yahan aayega
+      // internet ya server band
       setOrderError("Network problem, please try again");
     } finally {
-      // success ho ya error, loading band
+      // button wapas chalu
       setIsPlacingOrder(false);
     }
   };

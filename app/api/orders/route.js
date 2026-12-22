@@ -17,6 +17,8 @@ import Order from "@/models/Order";
 import Restaurant from "@/models/Restaurant";
 // abhi kaun login hai
 import { getCurrentOwner } from "@/lib/auth";
+// Razorpay se baat karne wala helper
+import { getRazorpay } from "@/lib/razorpay";
 
 // jab browser /api/orders par POST bhejega tab ye chalega
 export async function POST(request) {
@@ -136,8 +138,7 @@ export async function POST(request) {
     const gst = Math.round(subtotal * restaurant.gstRate);
     // total: customer yahi dega
     const total = subtotal + gst;
-
-    // order save karo, ab restaurant aur table dono sahi jagah se
+    // order pehle "pending" banta hai, payment verify hone tak kitchen ko nahi dikhega
     const order = await Order.create({
       restaurant: restaurant._id,
       tableNumber: table,
@@ -145,10 +146,44 @@ export async function POST(request) {
       subtotal,
       gst,
       total,
+      paymentStatus: "pending",
     });
 
-    // naya order wapas bhejo, 201 = nayi cheez ban gayi
-    return NextResponse.json(order, { status: 201 });
+    // Razorpay mein payment ka order banao, amount paise mein (rupaye x 100)
+    let razorpayOrder;
+    try {
+      razorpayOrder = await getRazorpay().orders.create({
+        amount: total * 100,
+        currency: "INR",
+        // hamare order ki id, dashboard mein pehchanne ke liye
+        receipt: String(order._id),
+      });
+    } catch (paymentError) {
+      // payment shuru nahi ho paya: bekaar pending order hata do
+      console.error(paymentError);
+      await Order.findByIdAndDelete(order._id);
+      return NextResponse.json(
+        { error: "Could not start payment. Please try again." },
+        { status: 502 },
+      );
+    }
+
+    // Razorpay ki id apne order mein save karo
+    order.razorpayOrderId = razorpayOrder.id;
+    await order.save();
+
+    // order ka data wapas bhejo, saath mein payment window ke liye zaroori jankari
+    return NextResponse.json(
+      {
+        ...order.toObject(),
+        payment: {
+          razorpayOrderId: razorpayOrder.id,
+          amount: razorpayOrder.amount,
+          currency: razorpayOrder.currency,
+        },
+      },
+      { status: 201 },
+    );
   } catch (error) {
     // koi bhi gadbad ho to server crash na kare
     console.error(error);
@@ -202,6 +237,8 @@ export async function GET(request) {
     // is restaurant ke wo orders lo jo abhi serve nahi hue
     const orders = await Order.find({
       restaurant: restaurant._id,
+      // sirf wo orders jinka payment ho chuka hai
+      paymentStatus: "paid",
       status: { $in: ["placed", "preparing", "ready"] },
     })
       // purana order pehle, taaki sabse zyada der se ruka order upar dikhe
