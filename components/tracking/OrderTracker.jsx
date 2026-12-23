@@ -6,6 +6,8 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 // order ke 4 steps dikhane wala component
 import OrderStatusTimeline from "@/components/tracking/OrderStatusTimeline";
+// phone mein save ki hui ids padhne ka helper
+import { getTrackedOrderIds } from "@/lib/trackedOrder";
 
 // kitne milisecond baad order dobara maangna hai (5 second)
 const POLL_INTERVAL_MS = 5000;
@@ -26,9 +28,22 @@ export default function OrderTracker({ orderId }) {
   const [isLoading, setIsLoading] = useState(true);
   // kya galat hua: "notFound", "connection" ya khali (sab theek)
   const [loadError, setLoadError] = useState("");
+  // is phone mein is table ke kitne orders save hain
+  const [savedOrderCount, setSavedOrderCount] = useState(0);
 
   // order served ho chuka ho to polling ki zaroorat nahi (? se order na ho to bhi error nahi)
   const isFinished = order?.status === "served";
+
+  // order se restaurant ka slug aur table number (order aane se pehle undefined)
+  const restaurantSlug = order?.restaurant?.slug;
+  const tableNumber = order?.tableNumber;
+
+  // order aane ke baad dekho ki phone mein is table ke kitne orders save hain
+  useEffect(() => {
+    // restaurant ya table pata nahi to kuch nahi
+    if (!restaurantSlug || !tableNumber) return;
+    setSavedOrderCount(getTrackedOrderIds(restaurantSlug, tableNumber).length);
+  }, [restaurantSlug, tableNumber]);
 
   // server se order maangne wala function
   const loadOrder = useCallback(async () => {
@@ -73,7 +88,9 @@ export default function OrderTracker({ orderId }) {
 
   // pehli baar load ho raha hai
   if (isLoading) {
-    return <p className="p-8 text-center text-gray-500">Loading your order...</p>;
+    return (
+      <p className="p-8 text-center text-gray-500">Loading your order...</p>
+    );
   }
 
   // order mila hi nahi, ya link galat hai
@@ -174,9 +191,19 @@ export default function OrderTracker({ orderId }) {
           {isFinished
             ? "Order completed"
             : loadError === "connection"
-            ? "Connection lost, retrying..."
-            : "Updates automatically"}
+              ? "Connection lost, retrying..."
+              : "Updates automatically"}
         </p>
+
+        {/* phone mein 2 ya zyada orders hon to saari list ka button */}
+        {savedOrderCount > 1 && (
+          <Link
+            href={`/r/${order.restaurant.slug}/t/${order.tableNumber}/orders`}
+            className="block rounded-2xl border-2 border-orange-600 bg-white py-4 text-center font-bold text-orange-600"
+          >
+            All my orders ({savedOrderCount})
+          </Link>
+        )}
 
         {/* menu par wapas jaane ka button */}
         <Link

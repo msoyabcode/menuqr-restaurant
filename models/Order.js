@@ -56,6 +56,9 @@ const orderSchema = new mongoose.Schema(
 
     // payment kab hua
     paidAt: { type: Date },
+
+    // table clear hone par ye time lagta hai, tab tak order customer ki My orders list mein dikhta hai
+    closedAt: { type: Date },
   },
   // createdAt aur updatedAt apne aap
   { timestamps: true },
