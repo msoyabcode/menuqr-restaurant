@@ -59,6 +59,9 @@ const orderSchema = new mongoose.Schema(
 
     // table clear hone par ye time lagta hai, tab tak order customer ki My orders list mein dikhta hai
     closedAt: { type: Date },
+    
+        // order serve hone ka time, isse 60 minute baad order apne aap band maana jata hai
+    servedAt: { type: Date },
   },
   // createdAt aur updatedAt apne aap
   { timestamps: true },

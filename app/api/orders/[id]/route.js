@@ -106,6 +106,12 @@ export async function PATCH(request, { params }) {
 
     // sab theek hai, status badlo aur save karo
     order.status = status;
+
+        // serve hote hi uska time yaad rakho, taaki 60 minute baad band ho sake
+    if (status === "served") {
+      order.servedAt = new Date();
+    }
+    
     await order.save();
 
     // updated order wapas bhejo

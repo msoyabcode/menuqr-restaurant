@@ -1,34 +1,21 @@
-// KitchenBoard.jsx: kya hai aur kya role hai
-
-// What KitchenBoard is and the role it plays.
-
-// Ye kitchen page ka dimaag hai. Ye 4 kaam karta hai:
-
-// Server se active orders laata hai (har 5 second mein)
-// Orders ko teen columns mein baantta hai (New, Preparing, Ready)
-// Staff ke button dabane par order ka status badalta hai
-// Server band ho to Offline dikhata hai
-
-
-
 "use client";
 
 // state, timer aur function yaad rakhne ke liye
 import { useState, useEffect, useCallback } from "react";
+// login khatam hone par login page par bhejne ke liye
+import { useRouter } from "next/navigation";
 // ek order ka card
 import OrderTicket from "@/components/kitchen/OrderTicket";
-// login page par bhejne ke liye
-import { useRouter } from "next/navigation";
 // logout ka button
 import LogoutButton from "@/components/auth/LogoutButton";
-
-
 
 // kitne milisecond baad orders dobara maangne hain (5 second)
 const POLL_INTERVAL_MS = 5000;
 
+// Clear table ki pushti kitni der tak khuli rahe (4 second)
+const CONFIRM_MS = 4000;
+
 // teeno columns ki jankari ek jagah: naam, rang, agla status, button ka text
-// Tailwind ko poore class naam chahiye, isliye har rang poora likha hai
 const KITCHEN_COLUMNS = [
   {
     status: "placed",
@@ -64,8 +51,13 @@ const KITCHEN_COLUMNS = [
 
 // page se restaurant ka slug aur naam aate hain
 export default function KitchenBoard({ restaurantSlug, restaurantName }) {
+  // session khatam ho to login page par bhejne ke liye
+  const router = useRouter();
+
   // server se aaye saare active orders
   const [orders, setOrders] = useState([]);
+  // khuli tables: kitne orders, total, aur sab serve hue ya nahi
+  const [openTables, setOpenTables] = useState([]);
   // mobile par kaun sa tab khula hai
   const [activeTab, setActiveTab] = useState("placed");
   // pehli baar orders aa rahe hain ya nahi
@@ -74,32 +66,37 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
   const [hasConnectionError, setHasConnectionError] = useState(false);
   // kis order ka status abhi badal raha hai (koi nahi to null)
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
-  // status badalne mein error aaye to message
+  // status ya table clear mein error aaye to message
   const [actionError, setActionError] = useState("");
+  // kis table ke Clear table ki pushti maangi ja rahi hai
+  const [confirmTableNo, setConfirmTableNo] = useState(null);
+  // kaun si table abhi clear ho rahi hai
+  const [clearingTableNo, setClearingTableNo] = useState(null);
 
-    // session khatam ho to login page par bhejne ke liye
-  const router = useRouter();
-
-  // server se active orders maangne wala function
+  // server se active orders aur khuli tables maangne wala function
   const loadOrders = useCallback(async () => {
     try {
-      // is restaurant ke orders maango
-      const res = await fetch(
-        `/api/orders?restaurant=${encodeURIComponent(restaurantSlug)}`,
-        { cache: "no-store" }
-      );
+      // dono ek saath maango: orders aur khuli tables
+      const [ordersRes, tablesRes] = await Promise.all([
+        fetch(`/api/orders?restaurant=${encodeURIComponent(restaurantSlug)}`, {
+          cache: "no-store",
+        }),
+        fetch("/api/admin/tables", { cache: "no-store" }),
+      ]);
 
-            // login khatam ho gaya to login page par bhejo
-      if (res.status === 401) {
+      // login khatam ho gaya to login page par bhejo
+      if (ordersRes.status === 401 || tablesRes.status === 401) {
         router.push("/login");
         return;
       }
 
-      // server ne error diya to catch mein bhejo
-      if (!res.ok) throw new Error("Could not load orders");
+      // orders ne error diya to catch mein bhejo
+      if (!ordersRes.ok) throw new Error("Could not load orders");
 
       // orders ko state mein rakho
-      setOrders(await res.json());
+      setOrders(await ordersRes.json());
+      // tables mile to rakho, na mile to purani rehne do
+      if (tablesRes.ok) setOpenTables(await tablesRes.json());
       // connection theek hai
       setHasConnectionError(false);
     } catch (error) {
@@ -109,8 +106,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
       // pehli loading khatam
       setIsLoading(false);
     }
-  }, [restaurantSlug]);
-
+  }, [restaurantSlug, router]);
 
   // page khulte hi orders lao, phir har 5 second mein dobara
   useEffect(() => {
@@ -122,6 +118,12 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     return () => clearInterval(timerId);
   }, [loadOrders]);
 
+  // pushti maangne ke baad kuch der mein apne aap wapas normal button
+  useEffect(() => {
+    if (confirmTableNo === null) return;
+    const timerId = setTimeout(() => setConfirmTableNo(null), CONFIRM_MS);
+    return () => clearTimeout(timerId);
+  }, [confirmTableNo]);
 
   // order ko agle status par bhejne wala function
   const moveOrderToNextStatus = async (order, nextStatus) => {
@@ -143,7 +145,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
       // server ka jawab padho
       const data = await res.json();
 
-            // login khatam ho gaya to login page par bhejo
+      // login khatam ho gaya to login page par bhejo
       if (res.status === 401) {
         router.push("/login");
         return;
@@ -165,12 +167,54 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     }
   };
 
+  // table clear karne wala function: pehla tap pushti, doosra tap asli kaam
+  const handleClearTable = async (tableNumber) => {
+    // pehla tap: pushti maango
+    if (confirmTableNo !== tableNumber) {
+      setConfirmTableNo(tableNumber);
+      return;
+    }
+
+    // koi aur table clear ho rahi hai to ruko
+    if (clearingTableNo !== null) return;
+
+    // doosra tap: asli kaam
+    setClearingTableNo(tableNumber);
+    setConfirmTableNo(null);
+    setActionError("");
+
+    try {
+      // server ko table clear karne ko kaho
+      const res = await fetch(`/api/admin/tables/${tableNumber}/clear`, {
+        method: "POST",
+      });
+
+      // login khatam ho gaya
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+
+      // fail hua to message dikhao
+      if (!res.ok) {
+        const data = await res.json();
+        setActionError(data.error || "Could not clear table");
+      }
+
+      // list taaza karo
+      await loadOrders();
+    } catch (error) {
+      // internet ya server band
+      setActionError("Network problem, please try again");
+    } finally {
+      setClearingTableNo(null);
+    }
+  };
 
   return (
     // poora page, light grey background
     <div className="min-h-screen bg-gray-100">
       {/* upar ki dark bar */}
-           {/* upar ki dark bar */}
       <header className="bg-gray-900 px-4 py-4 text-white md:px-8">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -181,8 +225,6 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
               {restaurantName}
             </h1>
           </div>
-
-          {/* right side: Live badge aur logout button ek saath */}
           <div className="flex items-center gap-2">
             {/* Live ya Offline badge */}
             <div
@@ -197,12 +239,61 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
               />
               {hasConnectionError ? "Offline, retrying..." : "Live"}
             </div>
-
             {/* logout button */}
             <LogoutButton />
           </div>
         </div>
       </header>
+
+      {/* khuli tables ka panel: koi khuli table ho tabhi dikhao */}
+      {openTables.length > 0 && (
+        <section className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm md:mx-6">
+          <h2 className="mb-2 font-extrabold text-gray-900">Open tables</h2>
+          <ul className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+            {openTables.map((table) => (
+              <li
+                key={table.tableNumber}
+                className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 p-3"
+              >
+                {/* left: table, kitne orders aur total */}
+                <div>
+                  <p className="font-bold text-gray-900">
+                    Table {table.tableNumber}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {table.orderCount}{" "}
+                    {table.orderCount === 1 ? "order" : "orders"} · ₹
+                    {table.total}
+                  </p>
+                </div>
+
+                {/* right: sab serve ho gaya ho to Clear table, warna "In progress" */}
+                {table.allServed ? (
+                  <button
+                    onClick={() => handleClearTable(table.tableNumber)}
+                    disabled={clearingTableNo !== null}
+                    className={`h-11 rounded-xl px-4 text-sm font-bold disabled:opacity-60 ${
+                      confirmTableNo === table.tableNumber
+                        ? "bg-red-600 text-white"
+                        : "bg-gray-900 text-white"
+                    }`}
+                  >
+                    {clearingTableNo === table.tableNumber
+                      ? "Clearing..."
+                      : confirmTableNo === table.tableNumber
+                      ? "Confirm?"
+                      : "Clear table"}
+                  </button>
+                ) : (
+                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                    In progress
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* tabs: sirf mobile par (md se bade screen par chhup jaate hain) */}
       <div className="flex gap-2 px-4 pt-4 md:hidden">
@@ -223,7 +314,7 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
         ))}
       </div>
 
-      {/* status badalne ka error, ho to dikhao */}
+      {/* error ho to dikhao */}
       {actionError && (
         <p className="mx-4 mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 md:mx-6">
           {actionError}
@@ -285,4 +376,3 @@ export default function KitchenBoard({ restaurantSlug, restaurantName }) {
     </div>
   );
 }
-

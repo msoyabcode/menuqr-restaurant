@@ -19,6 +19,9 @@ import Restaurant from "@/models/Restaurant";
 import { getCurrentOwner } from "@/lib/auth";
 // Razorpay se baat karne wala helper
 import { getRazorpay } from "@/lib/razorpay";
+// "khula order" ke rules
+import { openOrderFilter } from "@/lib/tableRules";
+
 
 // jab browser /api/orders par POST bhejega tab ye chalega
 export async function POST(request) {
@@ -194,6 +197,12 @@ export async function POST(request) {
   }
 }
 
+
+
+
+
+
+
 // jab koi /api/orders par GET bhejega (kitchen page orders maangega) tab ye chalega
 export async function GET(request) {
   try {
@@ -233,16 +242,39 @@ export async function GET(request) {
     if (String(restaurant._id) !== owner.restaurantId) {
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
-
-    // is restaurant ke wo orders lo jo abhi serve nahi hue
-    const orders = await Order.find({
+        // is restaurant ke saare khule orders (serve hue bhi), ye ginne ke liye ki table ka kaunsa order hai
+    const openOrders = await Order.find({
       restaurant: restaurant._id,
-      // sirf wo orders jinka payment ho chuka hai
+      ...openOrderFilter(),
+    })
+      .select("tableNumber createdAt")
+      .sort({ createdAt: 1 })
+      .lean();
+
+    // har order ko uska number do: us table ka 1st, 2nd, 3rd order
+    const countByTable = {};
+    const roundById = {};
+    for (const o of openOrders) {
+      countByTable[o.tableNumber] = (countByTable[o.tableNumber] || 0) + 1;
+      roundById[String(o._id)] = countByTable[o.tableNumber];
+    }
+
+    // kitchen ke liye wo orders jo paid hain aur abhi serve nahi hue, purana pehle
+    const activeOrders = await Order.find({
+      restaurant: restaurant._id,
       paymentStatus: "paid",
       status: { $in: ["placed", "preparing", "ready"] },
     })
-      // purana order pehle, taaki sabse zyada der se ruka order upar dikhe
-      .sort({ createdAt: 1 });
+      .sort({ createdAt: 1 })
+      .lean();
+
+    // har order ke saath uska number bhi bhejo, mila nahi (bahut purana) to 1
+    return NextResponse.json(
+      activeOrders.map((o) => ({
+        ...o,
+        tableRound: roundById[String(o._id)] || 1,
+      }))
+    );
 
     // orders ki list JSON mein wapas bhejo
     return NextResponse.json(orders);

@@ -7,9 +7,8 @@ import dbConnect from "@/lib/db";
 // order aur restaurant ke models
 import Order from "@/models/Order";
 import Restaurant from "@/models/Restaurant";
-
-// order ki yaad kitni der: 6 ghante, phone ki yaadasht jitni hi
-const MAX_AGE_MS = 6 * 60 * 60 * 1000;
+// "khula order" ke rules
+import { openOrderFilter } from "@/lib/tableRules";
 
 // ek baar mein zyada se zyada kitni ids
 const MAX_IDS = 10;
@@ -55,25 +54,19 @@ export async function GET(request) {
       return NextResponse.json({ orders: [], closedIds: [] });
     }
 
-    // in ids ke wo orders jo isi restaurant ke hain aur paid hain, naya pehle
-    const found = await Order.find({
+    // in ids ke wo orders jo isi restaurant ke hain aur abhi "khule" hain, naya pehle
+    const openOrders = await Order.find({
       _id: { $in: ids },
       restaurant: restaurant._id,
-      paymentStatus: "paid",
+      ...openOrderFilter(),
     })
       .sort({ createdAt: -1 })
       .lean();
 
-    // 6 ghante pehle ka time
-    const cutoff = Date.now() - MAX_AGE_MS;
-
-    // khule orders: table clear nahi hui aur 6 ghante se purane nahi
-    const openOrders = found.filter(
-      (o) => !o.closedAt && new Date(o.createdAt).getTime() >= cutoff
-    );
+    // khule orders ki ids
     const openIds = openOrders.map((o) => String(o._id));
 
-    // jo ids khule nahi hain (band, purane ya mile hi nahi), phone inhe hata dega
+    // jo ids khule nahi hain (clear hui, purani ya mile hi nahi), phone inhe hata dega
     const closedIds = ids.filter((id) => !openIds.includes(id));
 
     // customer ko sirf wahi jankari do jo dikhani hai

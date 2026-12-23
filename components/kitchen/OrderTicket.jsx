@@ -1,4 +1,4 @@
-// ek order ka card: order, column ki jankari, update ho raha hai ya nahi, aur button ka function board se aate hain
+// ek order ka card: order (tableRound ke saath), column ki jankari, update ho raha hai ya nahi, aur button ka function board se aate hain
 export default function OrderTicket({ order, column, isUpdating, onMoveNext }) {
   // order ko aaye hue kitne minute hue
   const minutesAgo = Math.floor(
@@ -37,6 +37,17 @@ export default function OrderTicket({ order, column, isUpdating, onMoveNext }) {
         </span>
       </div>
 
+      {/* table ka pehla order ho to NEW TABLE, warna kaunsa order hai */}
+      {order.tableRound === 1 ? (
+        <span className="w-fit rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-700">
+          NEW TABLE
+        </span>
+      ) : (
+        <span className="w-fit rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-700">
+          Order {order.tableRound} at this table
+        </span>
+      )}
+
       {/* order ka number */}
       <p className="text-xs text-gray-500">Order #{orderNumber}</p>
 
@@ -73,11 +84,3 @@ export default function OrderTicket({ order, column, isUpdating, onMoveNext }) {
     </div>
   );
 }
-
-
-
-
-
-
-
-

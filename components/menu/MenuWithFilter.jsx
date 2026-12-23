@@ -13,9 +13,10 @@ import CartSheet from "@/components/cart/CartSheet";
 // chips ke saamne "Track order" ya "My orders" button
 import TrackOrderButton from "@/components/tracking/TrackOrderButton";
 // order ki ids browser mein save aur padhne ke helper
-import { saveTrackedOrder, getTrackedOrderIds } from "@/lib/trackedOrder";
+import { saveTrackedOrder, getTrackedOrderIds, removeTrackedOrders } from "@/lib/trackedOrder";
 // Razorpay ka payment window kholne ke liye
 import { loadRazorpay } from "@/lib/loadRazorpay";
+
 
 // page se items, restaurant aur table ki jankari aati hai
 export default function MenuWithFilter({
@@ -49,10 +50,46 @@ export default function MenuWithFilter({
   // browser mein save kiye hue orders ki ids, abhi koi nahi
   const [trackedOrderIds, setTrackedOrderIds] = useState([]);
 
-  // menu khulte hi dekho ki is table ke koi orders pehle se save hain ya nahi
+    // menu khulte hi: phone ki saved ids dikhao, phir server se poochho kaun si band ho chuki hain
   useEffect(() => {
-    // localStorage sirf browser mein hota hai, isliye useEffect ke andar
-    setTrackedOrderIds(getTrackedOrderIds(restaurantSlug, tableNo));
+    // phone ki saved ids, button turant dikhane ke liye
+    const localIds = getTrackedOrderIds(restaurantSlug, tableNo);
+    setTrackedOrderIds(localIds);
+
+    // koi id nahi to server se kuch poochna hi nahi
+    if (localIds.length === 0) return;
+
+    // page band ho gaya to purana jawab ignore karne ke liye
+    let isCancelled = false;
+
+    const syncWithServer = async () => {
+      try {
+        // in ids ke baare mein server se poochho
+        const res = await fetch(
+          `/api/my-orders?restaurant=${encodeURIComponent(restaurantSlug)}&ids=${localIds.join(",")}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+
+        const data = await res.json();
+
+        // koi id band nahi hui ya page band ho gaya to kuch nahi
+        if (isCancelled || data.closedIds.length === 0) return;
+
+        // band ids phone se hatao, aur bachi hui ids se button badlo
+        setTrackedOrderIds(
+          removeTrackedOrders(restaurantSlug, tableNo, data.closedIds)
+        );
+      } catch (error) {
+        // internet nahi to phone ki list waisi hi rehne do
+      }
+    };
+
+    syncWithServer();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [restaurantSlug, tableNo]);
 
   // cart panel kholne wala function
