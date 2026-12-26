@@ -66,6 +66,12 @@ export async function POST(request) {
       return NextResponse.json({ ok: true, ignored: true });
     }
 
+    // saboot: is order ke liye webhook aaya, uska time likh do (jaanchne ke liye)
+    await Order.updateOne(
+      { _id: order._id },
+      { webhookReceivedAt: new Date() }
+    );
+
     // amount aur currency order se milni chahiye, warna paid mat karo
     if (payment.amount !== order.total * 100 || payment.currency !== "INR") {
       console.error("Webhook amount mismatch for order", String(order._id));
