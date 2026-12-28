@@ -62,6 +62,9 @@ const orderSchema = new mongoose.Schema(
     
         // order serve hone ka time, isse 60 minute baad order apne aap band maana jata hai
     servedAt: { type: Date },
+    
+     // Razorpay ka webhook is order ke liye kab aaya (jaanchne ke liye)
+    webhookReceivedAt: { type: Date },
   },
   // createdAt aur updatedAt apne aap
   { timestamps: true },
