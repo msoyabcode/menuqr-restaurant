@@ -50,19 +50,23 @@ export default function MenuWithFilter({
   // browser mein save kiye hue orders ki ids, abhi koi nahi
   const [trackedOrderIds, setTrackedOrderIds] = useState([]);
 
-    // menu khulte hi: phone ki saved ids dikhao, phir server se poochho kaun si band ho chuki hain
+    // menu khula rehte hue bhi server se poochte raho ki kaun si orders band ho gayi (jaise table clear)
   useEffect(() => {
-    // phone ki saved ids, button turant dikhane ke liye
-    const localIds = getTrackedOrderIds(restaurantSlug, tableNo);
-    setTrackedOrderIds(localIds);
-
-    // koi id nahi to server se kuch poochna hi nahi
-    if (localIds.length === 0) return;
-
-    // page band ho gaya to purana jawab ignore karne ke liye
+    // page band hone par purane jawab ignore karne ke liye
     let isCancelled = false;
 
     const syncWithServer = async () => {
+      // phone ki saved ids, har baar taaza padho
+      const localIds = getTrackedOrderIds(restaurantSlug, tableNo);
+
+      // button ko phone ki list ke hisaab se rakho, list wahi ho to dobara render mat karo
+      setTrackedOrderIds((prev) =>
+        prev.join(",") === localIds.join(",") ? prev : localIds
+      );
+
+      // koi id nahi to server se kuch poochna hi nahi
+      if (localIds.length === 0) return;
+
       try {
         // in ids ke baare mein server se poochho
         const res = await fetch(
@@ -85,10 +89,23 @@ export default function MenuWithFilter({
       }
     };
 
+    // pehli baar turant
     syncWithServer();
 
+    // phir har 5 second mein
+    const timerId = setInterval(syncWithServer, 5000);
+
+    // customer tab par wapas aaye (phone unlock kare) to turant
+    const handleVisible = () => {
+      if (document.visibilityState === "visible") syncWithServer();
+    };
+    document.addEventListener("visibilitychange", handleVisible);
+
+    // page band ho to timer aur listener hata do
     return () => {
       isCancelled = true;
+      clearInterval(timerId);
+      document.removeEventListener("visibilitychange", handleVisible);
     };
   }, [restaurantSlug, tableNo]);
 
